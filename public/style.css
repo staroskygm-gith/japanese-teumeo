@@ -1,0 +1,23 @@
+:root{--bg:#f2f5f1;--ink:#14342f;--dim:#55706a;--line:#cfdad4;--accent:#c8402f;--on:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f2421;--ink:#e6efea;--dim:#9db5ae;--line:#2b4842;--accent:#ef7a66;--on:#1b0f0c}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,"Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:560px;margin:auto;padding:24px 20px 48px}
+h1{font-size:30px;line-height:1.3;margin:0 0 8px;text-wrap:balance}h2{font-size:18px;margin:32px 0 4px}p{margin:0}
+button,a.text{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px 16px;cursor:pointer;text-decoration:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.text{border:0!important;padding:10px 4px!important;color:var(--dim)!important}
+.primary,#play{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.primary{display:block;width:100%;margin:20px 0 8px;padding:18px;font-size:19px;text-align:left}
+.dim,.times{color:var(--dim);font-size:15px}
+.lesson{border-top:1px solid var(--line);padding:18px 0}.lesson h2{margin:0}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1}
+header{display:flex;justify-content:space-between;align-items:center}
+#stage{min-height:240px;display:flex;flex-direction:column;justify-content:center}
+#phase{color:var(--accent);font-weight:700;margin-bottom:8px}#read{color:var(--dim);font-size:20px;min-height:30px}
+#seek{width:100%;accent-color:var(--accent);height:32px}.times{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin:16px 0 8px}.controls button{min-height:72px}#play{font-size:20px}
+.opts{display:flex;justify-content:space-between;flex-wrap:wrap}
+#err{color:var(--accent);padding:8px 0}
+ul{list-style:none;margin:0;padding:0}li button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0}
+li span{display:block;color:var(--dim);font-size:15px}

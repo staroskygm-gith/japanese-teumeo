@@ -1,0 +1,15 @@
+// 온라인이면 최신 파일, 오프라인이면 저장본. 설치 시 모든 레슨을 미리 저장한다.
+const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest'];
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(C); await c.addAll(SHELL);
+  const d = await (await c.match('data.json')).json();
+  await c.addAll(d.flatMap(l => [l.tracks.learn.src, l.tracks.review.src, ...l.phrases.map(p => `audio/p-${p.id}.mp3`)]));
+  self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.status === 200) { const k = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(e.request, k))) } return r;
+  }).catch(async () => (await caches.match(e.request)) || Response.error()));
+});
