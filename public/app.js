@@ -77,7 +77,7 @@ function phrases() {
 }
 function session() {
   if (!('mediaSession' in navigator)) return; const m = navigator.mediaSession;
-  m.metadata = new MediaMetadata({title: `${L.title} ${NAME[kind]}`, artist: '일본어 틈어', artwork: [{src: 'icon.svg', type: 'image/svg+xml', sizes: 'any'}]});
+  m.metadata = new MediaMetadata({title: `${L.title} ${NAME[kind]}`, artist: '일본어', artwork: [{src: 'icon.svg', type: 'image/svg+xml', sizes: 'any'}]});
   for (const [k, f] of Object.entries({play, pause: () => A.pause(), previoustrack: () => step(-1), nexttrack: () => step(1),
     seekbackward: () => go(A.currentTime - 10), seekforward: () => go(A.currentTime + 10), seekto: e => go(e.seekTime)})) try { m.setActionHandler(k, f) } catch {}
 }
