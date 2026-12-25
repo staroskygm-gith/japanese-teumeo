@@ -26,3 +26,4 @@ a.scene{flex:1;display:flex;align-items:center;justify-content:center;min-height
 .quiet{color:var(--dim);font-size:22px;font-weight:500}
 .lesson .row{flex-wrap:wrap}.row>*{flex-basis:40%!important}
 .opts{display:grid;grid-template-columns:1fr 1fr}.opts .text{text-align:left}.opts .text:nth-child(even of :not([hidden])){text-align:right}
+#join{width:100%;margin-top:8px}#join[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}

@@ -2,7 +2,9 @@ const $ = id => document.getElementById(id), A = $('audio'), clip = new Audio();
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 let data = [], L, T, kind, url, token = 0, lastSave = 0, hangul = load('hangul', false), speed = load('speed', 1), mean = false;
-const PHASE = {guide:'안내', listen:'들어 보세요', repeat:'따라 말하세요', recall:'일본어로 말해 보세요', understand:'무슨 뜻일까요?', answer:'정답'};
+// 참여 모드: 말할 틈에 누르면 다음으로, 안 누르면 두 번까지 반복
+let join = load('join', true), cur = null, tries = 0, idle = 0, missed = new Set();
+const PHASE = {guide:'안내', listen:'들어 보세요', repeat:'따라 말하세요', recall:'일본어로 말해 보세요', understand:'무슨 뜻일까요?', answer:'정답', check:'따라 말하세요'};
 const SCENE = {l2: 'scene.html'}; // 움직이는 장면이 있는 레슨
 const sceneLink = l => { const a = el('a', '장면 보기', 'scene'); a.href = SCENE[l.id]; return a };
 const NAME = {learn:'레슨', review:'복습', ja:'일본어로'};
@@ -26,7 +28,7 @@ function home() {
     for (const k of Object.keys(l.tracks)) {
       const x = el('button', `${NAME[k]} ${Math.round(l.tracks[k].duration / 60)}분${done[l.id + k] ? ' ✓' : ''}`);
       // 일본어 진행은 한 번 마치면 한국어로 된 진행 말 설명을 건너뛴다
-      x.onclick = () => open(l, k, k == 'ja' && done[l.id + k] ? l.tracks[k].marks[1][0] : 0); r.append(x);
+      x.onclick = () => open(l, k, k == 'ja' && done[l.id + k] && (!join || load('joinHeard', false)) ? l.tracks[k].marks[1][0] : 0); r.append(x);
     }
     if (SCENE[l.id]) r.prepend(sceneLink(l));
     s.append(r); h.append(s);
@@ -34,7 +36,7 @@ function home() {
 }
 
 async function open(l, k, at) {
-  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k]; mean = false; showMean();
+  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k]; mean = false; cur = null; tries = idle = 0; missed = new Set(); showMean(); showJoin();
   $('home').hidden = true; $('player').hidden = false; scrollTo(0, 0);
   $('ptitle').textContent = `${l.title} ${NAME[k]}`; $('dur').textContent = fmt(T.duration); $('seek').max = T.duration;
   $('save').href = T.src; $('save').download = `일본어-${l.title}-${NAME[k]}.mp3`;
@@ -53,11 +55,34 @@ function play() {
   if (!A.getAttribute('src')) return open(L, kind, 0);
   clip.pause(); A.play().catch(() => { $('play').textContent = '재생' });
 }
-const toggle = () => A.paused ? play() : A.pause();
+// 이어폰 한 번 누르기는 기기에 따라 play 또는 pause로 들어온다
+const toggle = () => { if (!press()) A.paused ? play() : A.pause() };
+const inGap = () => join && !!cur && !A.paused && A.currentTime >= cur.g - .3 && A.currentTime < cur.k;
+function press() {
+  if (!inGap()) return false;
+  const h = load('hard', {}); if (!tries) { delete h[cur.p]; save('hard', h) }
+  const k = cur.k; cur = null; idle = 0; go(k + .02); return true;
+}
+function tick() {
+  if (!T?.checks || A.paused || A.seeking) return;
+  const t = A.currentTime;
+  const skip = T.skips.find(s => t >= s.a - .02 && t < s.b - .3 && (s.when == 'join' ? !join : join && !missed.has(s.when)));
+  if (skip) return go(skip.b);
+  const c = T.checks.find(c => t >= c.s - .05 && t < c.k) || null;
+  if (c !== cur) { cur = c; tries = 0 }
+  if (!c) return;
+  if (!join) { if (t >= c.g + c.auto) go(c.n); return }
+  if (t < c.e) return;
+  // 세 번 연달아 누르지 않으면 손을 못 쓰는 상황으로 보고 반복 없이 진행한다
+  if (idle < 3 && tries < 2) { tries++; return go(c.s) }
+  if (idle < 3) { missed.add(c.p); const h = load('hard', {}); h[c.p] = 1; save('hard', h) }
+  idle++; go(c.n);
+}
+const label = () => $('play').textContent = A.ended ? '다시 듣기' : A.paused ? '재생' : inGap() ? '다음으로' : '일시정지';
 const at = (list, t) => list.findLastIndex(x => x[0] <= t + .05);
 function draw(t) {
   const c = T.cues[Math.max(0, at(T.cues, t))], p = L && data.flatMap(l => l.phrases).find(p => p.id === c[3]);
-  $('phase').textContent = PHASE[c[1]]; const hide = kind == 'ja' && !mean && c[1] != 'guide';
+  $('phase').textContent = c[1] == 'check' && join ? '두 번 따라 말하고 누르세요' : PHASE[c[1]]; const hide = kind == 'ja' && !mean && c[1] != 'guide';
   $('cue').textContent = hide ? '화면을 끄고 귀로 들어 보세요' : c[2]; $('cue').classList.toggle('quiet', hide);
   $('read').textContent = hangul && p ? p.read : '';
   $('seek').value = t; $('cur').textContent = fmt(t);
@@ -81,20 +106,22 @@ function phrases() {
 function session() {
   if (!('mediaSession' in navigator)) return; const m = navigator.mediaSession;
   m.metadata = new MediaMetadata({title: `${L.title} ${NAME[kind]}`, artist: '일본어', artwork: [{src: 'icon.svg', type: 'image/svg+xml', sizes: 'any'}]});
-  for (const [k, f] of Object.entries({play, pause: () => A.pause(), previoustrack: () => step(-1), nexttrack: () => step(1),
+  for (const [k, f] of Object.entries({play: () => press() || play(), pause: () => press() || A.pause(), previoustrack: () => step(-1), nexttrack: () => press() || step(1),
     seekbackward: () => go(A.currentTime - 10), seekforward: () => go(A.currentTime + 10), seekto: e => go(e.seekTime)})) try { m.setActionHandler(k, f) } catch {}
 }
 const keep = () => { if (T && A.getAttribute('src') && !A.ended) save('last', {id: L.id, kind, t: A.currentTime}) };
-A.ontimeupdate = () => { draw(A.currentTime); if (Math.abs(A.currentTime - lastSave) > 5) { lastSave = A.currentTime; keep() } };
-A.onplay = () => $('play').textContent = '일시정지';
+A.ontimeupdate = () => { tick(); draw(A.currentTime); if (!$('play').disabled) label(); if (Math.abs(A.currentTime - lastSave) > 5) { lastSave = A.currentTime; keep() } };
+A.onplay = label;
 A.onpause = () => { $('play').textContent = '재생'; keep() };
-A.onended = () => { const d = load('done', {}); d[L.id + kind] = new Date().toDateString(); save('done', d); save('last', null); $('play').textContent = '다시 듣기' };
+A.onended = () => { const d = load('done', {}); d[L.id + kind] = new Date().toDateString(); save('done', d); save('last', null); if (T.checks && join) save('joinHeard', true); $('play').textContent = '다시 듣기' };
 $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('seek').oninput = e => go(+e.target.value);
 $('back').onclick = () => { token++; A.pause(); clip.pause(); $('player').hidden = true; $('home').hidden = false; home() };
 const showSpeed = () => $('speed').textContent = `속도 ${speed.toFixed(1)}배`; showSpeed();
 $('speed').onclick = () => { speed = {1: 1.2, 1.2: .8, .8: 1}[speed] || 1; A.playbackRate = A.defaultPlaybackRate = speed; save('speed', speed); showSpeed() };
 $('mean').onclick = () => { mean = !mean; showMean(); draw(A.currentTime) };
+const showJoin = () => { $('join').hidden = !T.checks; $('join').textContent = join ? '참여 모드 켜짐' : '참여 모드 꺼짐'; $('join').setAttribute('aria-pressed', join) };
+$('join').onclick = () => { join = !join; save('join', join); idle = tries = 0; showJoin(); draw(A.currentTime); label() };
 const showMean = () => { $('mean').hidden = kind != 'ja'; $('mean').textContent = mean ? '뜻 숨기기' : '뜻 보기' };
 $('hangul').onclick = () => { hangul = !hangul; save('hangul', hangul); phrases(); draw(A.currentTime) };
 fetch('data.json').then(r => r.json()).then(d => { data = d; home() }).catch(() => $('home').append(el('p', '레슨을 불러오지 못했습니다. 새로고침해 주세요.')));

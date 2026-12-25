@@ -29,7 +29,7 @@ def tone():
     return array.array("h", (int(3800 * math.sin(math.pi * i / n) * math.sin(2 * math.pi * 660 * i / SR)) for i in range(n)))
 
 class Track:
-    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []
+    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []
     def now(s): return round(len(s.a) / SR, 2)
     def cue(s, phase, text="", pid=None): s.cues.append([s.now(), phase, text, pid])
     def mark(s, label): s.marks.append([s.now(), label])
@@ -114,25 +114,46 @@ def low(t, text, after=.6):
     t.a.extend(_guide[text]); t.gap(after)
 LISTEN, SPEAK, AGAIN, INJA, END = "聞いてください", "言ってください", "もう一度", "日本語で？", "おつかれさまでした"
 
+def okay():
+    b = array.array("h", bytes(2 * int(SR * .3)))
+    for at, f in ((0, 1047), (.08, 1397)):
+        o, n = int(at * SR), int(.14 * SR)
+        for i in range(n): b[o + i] += int(3000 * min(1, i / 60) * math.exp(-5 * i / n) * math.sin(2 * math.pi * f * i / SR))
+    return b
+
+def check(t, p):
+    """문장 + 두 번 따라 말할 틈. 참여 모드는 s로 돌아가 반복하거나, 누르면 k(확인음)로 간다.
+    자동 모드는 auto초만 기다리고 n으로 간다. e와 k 사이는 앱이 늦게 반응해도 되는 여유."""
+    s = t.now(); d = t.ja(p["ja"], after=.2); g = t.now()
+    t.cue("check", p["ko"], p["id"]); t.turn(d * 2.4 + 1.8); e = t.now(); t.gap(.8)
+    k = t.now(); t.a.extend(okay()); t.gap(.3)
+    t.checks.append({"p": p["id"], "s": s, "g": g, "e": e, "k": k, "n": t.now(), "auto": round(d * 1.2 + 1.1, 2)})
+
 def ja_track(L, P):
     J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
     t.mark("진행 말 익히기")
     t.guide("이제 일본어로 진행합니다. 낮은 목소리가 안내하는 말, 네 가지만 기억하세요.")
     for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)):
         t.cue("guide", ko); t.ko(ko, .3); low(t, x, .6); low(t, x, .9)
+    a = t.now()
+    t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 한 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
+    t.skips.append({"a": a, "b": t.now(), "when": "join"})
     t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
 
-    def ask(p, asked=None):
+    def ask(p, asked=None, checked=True):
         """asked: 점원의 질문. 이어지는 네/아니요 효과음에 맞게 대답한다."""
         if p.get("hear"):          # 말을 듣고 장면을 떠올린 뒤 효과음으로 확인
             t.cue("understand", "어떤 장면일까요?"); t.ja(p["ja"], after=2.6)
-            t.cue("answer", p["ko"], p["id"]); sfx(t, SFX[p["id"]], .4); t.ja(p["ja"], after=1); return
+            t.cue("answer", p["ko"], p["id"]); sfx(t, SFX[p["id"]], .4)
+            check(t, p) if checked else t.ja(p["ja"], after=1); return
         t.cue("recall", p["ko"])
         if asked: t.ja(asked["ja"], after=.4)
         sfx(t, SFX[p["id"]], .3)
         if not asked: low(t, INJA, .2)
         t.turn(dur(p) * 1.4 + 2.2)
-        t.cue("answer", p["ko"], p["id"]); d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + .8)
+        t.cue("answer", p["ko"], p["id"])
+        if checked: check(t, p)
+        else: d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + .8)
 
     t.mark("가게 앞"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
     for i, p in enumerate(ps):
@@ -141,8 +162,8 @@ def ja_track(L, P):
         sfx(t, SFX[p["id"]]); t.ja(p["ja"], after=1)
         t.cue("repeat", p["ko"], p["id"]); low(t, SPEAK, .4)
         d = t.ja(p["ja"], slow=True, after=.2); t.turn(d * 1.2 + 1)
-        low(t, AGAIN, .4); d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + 1)
-        for q in [ps[j] for j in (i - 1, i - 3) if j >= 0]: ask(q)
+        low(t, AGAIN, .4); check(t, p)
+        for q in [ps[j] for j in (i - 1, i - 3) if j >= 0]: ask(q, checked=False)
         ask(p)
     t.mark("묻고 대답하기")
     for a, b in J["pairs"]: ask(P[b], P[a] if a else None)
@@ -156,6 +177,10 @@ def ja_track(L, P):
             if k in SFX: sfx(t, SFX[k], .3)
             t.turn(dur(p) * 1.4 + 2.2); t.cue("answer", p["ko"], p["id"]); t.ja(p["ja"], after=1.2)
         sfx(t, "door", .8)
+    t.mark("마지막으로 한 번 더")   # 참여 모드에서는 누르지 못한 문장만 나온다
+    for p in ps:
+        a = t.now(); t.cue("listen", p["ko"], p["id"]); low(t, AGAIN, .4); sfx(t, SFX[p["id"]], .3); check(t, p)
+        t.skips.append({"a": a, "b": t.now(), "when": p["id"]})
     t.cue("guide", "수고하셨습니다"); low(t, END, 1)
     return t
 
@@ -176,6 +201,7 @@ def main():
             # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
             v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind == "ja" else ""
             tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
+            if t.checks: tracks[kind].update(checks=t.checks, skips=t.skips)
             print(f"{f}: {t.now() / 60:.1f}분")
         for p in L["phrases"]: mp3(tts(JA, p["ja"], 165), f"p-{p['id']}.mp3")
         out.append({"id": L["id"], "title": L["title"], "scene": L["scene"], "tracks": tracks,
