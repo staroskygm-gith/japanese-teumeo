@@ -1,0 +1,26 @@
+#view{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:12px 0;background:#dbe8e0}
+#view svg{display:block;width:100%;height:auto}
+#mean{min-height:36px;font-size:22px;font-weight:700;text-align:center}
+svg *{transform-box:fill-box;transform-origin:center}
+.a{animation-fill-mode:both;animation-timing-function:ease-in-out}
+.wave{opacity:0}.talk-c .wave.c,.talk-m .wave.m{animation:talk .45s infinite alternate}
+.talk-c .mouth.c,.talk-m .mouth.m{animation:mouth .22s infinite alternate}
+.idle .a{animation-play-state:paused}
+@keyframes talk{from{opacity:.25}to{opacity:1}}
+@keyframes mouth{from{transform:scaleY(.4)}to{transform:scaleY(1.5)}}
+@keyframes rise{from{transform:translateY(95px)}to{transform:none}}
+@keyframes sink{to{transform:translateY(95px)}}
+@keyframes wiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes nod{25%,75%{transform:translateY(9px) rotate(7deg)}50%{transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes wavehand{25%,75%{transform:rotate(-16deg)}50%{transform:rotate(12deg)}}
+@keyframes tobag{60%{transform:translate(40px,-42px);opacity:1}99%{transform:translate(58px,-4px);opacity:1}to{transform:translate(58px,-4px);opacity:0}}
+@keyframes tobag2{60%{transform:translate(12px,-50px);opacity:1}99%{transform:translate(28px,-4px);opacity:1}to{transform:translate(28px,-4px);opacity:0}}
+@keyframes tome{to{transform:translate(-28px,-14px)}}
+@keyframes toheat{to{transform:translate(114px,-46px) scale(.72)}}
+@keyframes heat{from,to{fill:#41544f}3%,95%{fill:#ffc65c}}
+@keyframes steam{from{opacity:0;transform:translateY(6px)}50%{opacity:1}to{opacity:0;transform:translateY(-8px)}}
+@keyframes point{50%{transform:translateX(9px)}}
+@keyframes tap{45%,60%{transform:translate(44px,4px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.a{animation-duration:.01s!important;animation-iteration-count:1!important}}

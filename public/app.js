@@ -3,6 +3,8 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 let data = [], L, T, kind, url, token = 0, lastSave = 0, hangul = load('hangul', false), speed = load('speed', 1);
 const PHASE = {guide:'안내', listen:'들어 보세요', repeat:'따라 말하세요', recall:'일본어로 말해 보세요', understand:'무슨 뜻일까요?', answer:'정답'};
+const SCENE = {l2: 'scene.html'}; // 움직이는 장면이 있는 레슨
+const sceneLink = l => { const a = el('a', '장면 보기', 'scene'); a.href = SCENE[l.id]; return a };
 const NAME = {learn:'레슨', review:'복습'};
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e };
@@ -25,6 +27,7 @@ function home() {
       const x = el('button', `${NAME[k]} ${Math.round(l.tracks[k].duration / 60)}분${done[l.id + k] ? ' ✓' : ''}`);
       x.onclick = () => open(l, k, 0); r.append(x);
     }
+    if (SCENE[l.id]) r.prepend(sceneLink(l));
     s.append(r); h.append(s);
   });
 }
@@ -64,6 +67,7 @@ function step(d) {
   if (j < T.marks.length) go(T.marks[Math.max(0, j)][0]);
 }
 function phrases() {
+  $('scene').replaceChildren(...(SCENE[L.id] ? [sceneLink(L)] : []));
   $('hangul').textContent = hangul ? '한글 발음 숨기기' : '한글 발음 보기';
   $('phrases').replaceChildren(...L.phrases.map(p => {
     const li = el('li'), b = el('button', p.ko); if (hangul) b.append(el('span', p.read));

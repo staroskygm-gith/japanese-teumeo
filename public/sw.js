@@ -1,9 +1,13 @@
 // 온라인이면 최신 파일, 오프라인이면 저장본. 설치 시 모든 레슨을 미리 저장한다.
-const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest'];
+const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest', 'scene.html', 'scene.css', 'scene.js'];
+const SFX = ['door', 'bag', 'yes', 'no', 'microwave', 'register', 'card'].map(k => `audio/sfx-${k}.mp3`);
 self.addEventListener('install', e => e.waitUntil((async () => {
-  const c = await caches.open(C); await c.addAll(SHELL);
+  const c = await caches.open(C); await c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})));
   const d = await (await c.match('data.json')).json();
-  await c.addAll(d.flatMap(l => [l.tracks.learn.src, l.tracks.review.src, ...l.phrases.map(p => `audio/p-${p.id}.mp3`)]));
+  // 이미 저장한 음성은 다시 받지 않는다
+  const audio = [...SFX, ...d.flatMap(l => [l.tracks.learn.src, l.tracks.review.src, ...l.phrases.map(p => `audio/p-${p.id}.mp3`)])];
+  const have = await Promise.all(audio.map(u => c.match(u)));
+  await c.addAll(audio.filter((_, i) => !have[i]));
   self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
