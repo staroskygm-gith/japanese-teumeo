@@ -16,7 +16,11 @@
 {"id":"atatame","hear":true,"ko":"데워 드릴까요?","ja":"温めますか？","read":"아타타메마스카?","note":"도시락을 사면 자주 듣는 질문입니다."},
 {"id":"ikura","ko":"얼마예요?","ja":"いくらですか？","read":"이쿠라데스카?"},
 {"id":"card","ko":"카드로 부탁합니다","ja":"カードでお願いします","read":"카-도데 오네가이시마스","chunks":["カードで","お願いします"]}],
-"dialog":[["hear","atatame"],["say","네, 부탁한다고 하세요.","hai"],["hear","fukuro"],["say","아니요, 괜찮다고 하세요.","iie"],["say","카드로 계산하겠다고 하세요.","card"]]},
+"dialog":[["hear","atatame"],["say","네, 부탁한다고 하세요.","hai"],["hear","fukuro"],["say","아니요, 괜찮다고 하세요.","iie"],["say","카드로 계산하겠다고 하세요.","card"]],
+"ja":{"sfx":{"fukuro":"bag","hai":"yes","iie":"no","atatame":"microwave","ikura":"register","card":"card"},
+"pairs":[["fukuro","hai"],["atatame","iie"],[null,"ikura"],["atatame","hai"],[null,"card"],["fukuro","iie"]],
+"talks":[[["hear","atatame"],["say","hai"],["sfx","microwave"],["hear","fukuro"],["say","iie"],["say","card"],["say","arigatou"]],
+[["say","ikura"],["hear","atatame"],["say","iie"],["hear","fukuro"],["say","hai"],["sfx","bag"],["say","card"],["say","arigatou"]]]}},
 {"id":"l3","title":"식당","scene":"식당에 들어갑니다. 자리 안내부터 계산까지 해 봅시다.",
 "phrases":[
 {"id":"nanmei","hear":true,"ko":"몇 분이세요?","ja":"何名様ですか？","read":"난메-사마데스카?"},

@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id), A = $('audio'), clip = new Audio();
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
-let data = [], L, T, kind, url, token = 0, lastSave = 0, hangul = load('hangul', false), speed = load('speed', 1);
+let data = [], L, T, kind, url, token = 0, lastSave = 0, hangul = load('hangul', false), speed = load('speed', 1), mean = false;
 const PHASE = {guide:'안내', listen:'들어 보세요', repeat:'따라 말하세요', recall:'일본어로 말해 보세요', understand:'무슨 뜻일까요?', answer:'정답'};
 const SCENE = {l2: 'scene.html'}; // 움직이는 장면이 있는 레슨
 const sceneLink = l => { const a = el('a', '장면 보기', 'scene'); a.href = SCENE[l.id]; return a };
-const NAME = {learn:'레슨', review:'복습'};
+const NAME = {learn:'레슨', review:'복습', ja:'일본어로'};
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e };
 
@@ -23,9 +23,10 @@ function home() {
   data.forEach((l, i) => {
     const s = el('section', '', 'lesson'), r = el('div', '', 'row');
     s.append(el('h2', `${i + 1}. ${l.title}`), el('p', l.phrases.filter(p => !p.hear).slice(0, 3).map(p => p.ko).join(' / '), 'dim'));
-    for (const k of ['learn', 'review']) {
+    for (const k of Object.keys(l.tracks)) {
       const x = el('button', `${NAME[k]} ${Math.round(l.tracks[k].duration / 60)}분${done[l.id + k] ? ' ✓' : ''}`);
-      x.onclick = () => open(l, k, 0); r.append(x);
+      // 일본어 진행은 한 번 마치면 한국어로 된 진행 말 설명을 건너뛴다
+      x.onclick = () => open(l, k, k == 'ja' && done[l.id + k] ? l.tracks[k].marks[1][0] : 0); r.append(x);
     }
     if (SCENE[l.id]) r.prepend(sceneLink(l));
     s.append(r); h.append(s);
@@ -33,7 +34,7 @@ function home() {
 }
 
 async function open(l, k, at) {
-  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k];
+  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k]; mean = false; showMean();
   $('home').hidden = true; $('player').hidden = false; scrollTo(0, 0);
   $('ptitle').textContent = `${l.title} ${NAME[k]}`; $('dur').textContent = fmt(T.duration); $('seek').max = T.duration;
   $('save').href = T.src; $('save').download = `일본어-${l.title}-${NAME[k]}.mp3`;
@@ -56,7 +57,9 @@ const toggle = () => A.paused ? play() : A.pause();
 const at = (list, t) => list.findLastIndex(x => x[0] <= t + .05);
 function draw(t) {
   const c = T.cues[Math.max(0, at(T.cues, t))], p = L && data.flatMap(l => l.phrases).find(p => p.id === c[3]);
-  $('phase').textContent = PHASE[c[1]]; $('cue').textContent = c[2]; $('read').textContent = hangul && p ? p.read : '';
+  $('phase').textContent = PHASE[c[1]]; const hide = kind == 'ja' && !mean && c[1] != 'guide';
+  $('cue').textContent = hide ? '화면을 끄고 귀로 들어 보세요' : c[2]; $('cue').classList.toggle('quiet', hide);
+  $('read').textContent = hangul && p ? p.read : '';
   $('seek').value = t; $('cur').textContent = fmt(t);
 }
 function go(t) { A.currentTime = Math.max(0, Math.min(t, T.duration - .1)); draw(A.currentTime) }
@@ -91,6 +94,8 @@ $('seek').oninput = e => go(+e.target.value);
 $('back').onclick = () => { token++; A.pause(); clip.pause(); $('player').hidden = true; $('home').hidden = false; home() };
 const showSpeed = () => $('speed').textContent = `속도 ${speed.toFixed(1)}배`; showSpeed();
 $('speed').onclick = () => { speed = {1: 1.2, 1.2: .8, .8: 1}[speed] || 1; A.playbackRate = A.defaultPlaybackRate = speed; save('speed', speed); showSpeed() };
+$('mean').onclick = () => { mean = !mean; showMean(); draw(A.currentTime) };
+const showMean = () => { $('mean').hidden = kind != 'ja'; $('mean').textContent = mean ? '뜻 숨기기' : '뜻 보기' };
 $('hangul').onclick = () => { hangul = !hangul; save('hangul', hangul); phrases(); draw(A.currentTime) };
 fetch('data.json').then(r => r.json()).then(d => { data = d; home() }).catch(() => $('home').append(el('p', '레슨을 불러오지 못했습니다. 새로고침해 주세요.')));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -99,6 +99,66 @@ def review(L, P):
     roleplay(t, L, P); t.guide("복습을 마칩니다.")
     return t
 
+# ---- 일본어 진행 트랙: 효과음이 뜻을, 낮은 목소리가 진행을 맡는다 ----
+def pcm(args, data=None):
+    r = subprocess.run(["ffmpeg", "-v", "error", *args, "-f", "s16le", "-ar", str(SR), "-ac", "1", "-"], input=data, stdout=subprocess.PIPE, check=True)
+    return array.array("h", r.stdout)
+_sfx, _guide = {}, {}
+def sfx(t, k, after=.4):
+    if k not in _sfx: _sfx[k] = pcm(["-i", str(OUT / f"sfx-{k}.mp3")])
+    t.a.extend(_sfx[k]); t.gap(after)
+def low(t, text, after=.6):
+    if text not in _guide:
+        _guide[text] = pcm(["-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
+                            f"asetrate={SR}*0.82,aresample={SR},atempo=1/0.82"], tts(JA, text, 150).tobytes())
+    t.a.extend(_guide[text]); t.gap(after)
+LISTEN, SPEAK, AGAIN, INJA, END = "聞いてください", "言ってください", "もう一度", "日本語で？", "おつかれさまでした"
+
+def ja_track(L, P):
+    J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
+    t.mark("진행 말 익히기")
+    t.guide("이제 일본어로 진행합니다. 낮은 목소리가 안내하는 말, 네 가지만 기억하세요.")
+    for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)):
+        t.cue("guide", ko); t.ko(ko, .3); low(t, x, .6); low(t, x, .9)
+    t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
+
+    def ask(p, asked=None):
+        """asked: 점원의 질문. 이어지는 네/아니요 효과음에 맞게 대답한다."""
+        if p.get("hear"):          # 말을 듣고 장면을 떠올린 뒤 효과음으로 확인
+            t.cue("understand", "어떤 장면일까요?"); t.ja(p["ja"], after=2.6)
+            t.cue("answer", p["ko"], p["id"]); sfx(t, SFX[p["id"]], .4); t.ja(p["ja"], after=1); return
+        t.cue("recall", p["ko"])
+        if asked: t.ja(asked["ja"], after=.4)
+        sfx(t, SFX[p["id"]], .3)
+        if not asked: low(t, INJA, .2)
+        t.turn(dur(p) * 1.4 + 2.2)
+        t.cue("answer", p["ko"], p["id"]); d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + .8)
+
+    t.mark("가게 앞"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
+    for i, p in enumerate(ps):
+        t.mark(p["ko"]); t.cue("listen", p["ko"], p["id"])
+        low(t, LISTEN); sfx(t, SFX[p["id"]]); t.ja(p["ja"], after=.8); t.ja(p["ja"], slow=True, after=.8)
+        sfx(t, SFX[p["id"]]); t.ja(p["ja"], after=1)
+        t.cue("repeat", p["ko"], p["id"]); low(t, SPEAK, .4)
+        d = t.ja(p["ja"], slow=True, after=.2); t.turn(d * 1.2 + 1)
+        low(t, AGAIN, .4); d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + 1)
+        for q in [ps[j] for j in (i - 1, i - 3) if j >= 0]: ask(q)
+        ask(p)
+    t.mark("묻고 대답하기")
+    for a, b in J["pairs"]: ask(P[b], P[a] if a else None)
+    for n, talk in enumerate(J["talks"]):
+        t.mark(f"실전 대화 {n + 1}"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
+        for kind, k in talk:
+            if kind == "sfx": sfx(t, k, .6); continue
+            p = P[k]
+            if kind == "hear": t.cue("understand", "점원의 말을 들어 보세요"); t.ja(p["ja"], after=.5); continue
+            t.cue("recall", p["ko"])
+            if k in SFX: sfx(t, SFX[k], .3)
+            t.turn(dur(p) * 1.4 + 2.2); t.cue("answer", p["ko"], p["id"]); t.ja(p["ja"], after=1.2)
+        sfx(t, "door", .8)
+    t.cue("guide", "수고하셨습니다"); low(t, END, 1)
+    return t
+
 def mp3(samples, name):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
                     "-b:a", "64k", str(OUT / name)], input=samples.tobytes(), check=True)
@@ -109,9 +169,13 @@ def main():
     out = []
     for i, L in enumerate(Ls):
         tracks = {}
-        for kind, t in (("learn", learn(L, Ls[i - 1] if i else None, P)), ("review", review(L, P))):
+        ts = [("learn", learn(L, Ls[i - 1] if i else None, P)), ("review", review(L, P))]
+        if "ja" in L: ts.append(("ja", ja_track(L, P)))
+        for kind, t in ts:
             f = f"{L['id']}-{kind}.mp3"; mp3(t.a, f)
-            tracks[kind] = {"src": f"audio/{f}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
+            # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
+            v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind == "ja" else ""
+            tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
             print(f"{f}: {t.now() / 60:.1f}분")
         for p in L["phrases"]: mp3(tts(JA, p["ja"], 165), f"p-{p['id']}.mp3")
         out.append({"id": L["id"], "title": L["title"], "scene": L["scene"], "tracks": tracks,

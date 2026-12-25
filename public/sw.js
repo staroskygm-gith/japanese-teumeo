@@ -5,7 +5,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(C); await c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})));
   const d = await (await c.match('data.json')).json();
   // 이미 저장한 음성은 다시 받지 않는다
-  const audio = [...SFX, ...d.flatMap(l => [l.tracks.learn.src, l.tracks.review.src, ...l.phrases.map(p => `audio/p-${p.id}.mp3`)])];
+  const audio = [...SFX, ...d.flatMap(l => [...Object.values(l.tracks).map(t => t.src), ...l.phrases.map(p => `audio/p-${p.id}.mp3`)])];
   const have = await Promise.all(audio.map(u => c.match(u)));
   await c.addAll(audio.filter((_, i) => !have[i]));
   self.skipWaiting();

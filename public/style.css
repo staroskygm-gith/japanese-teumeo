@@ -23,3 +23,6 @@ ul{list-style:none;margin:0;padding:0}li button{display:block;width:100%;text-al
 li span{display:block;color:var(--dim);font-size:15px}
 a.scene{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;color:var(--accent);font-weight:700;text-decoration:none}
 #scene{margin-top:12px}.row>*{white-space:nowrap}.row button{padding:10px 6px}
+.quiet{color:var(--dim);font-size:22px;font-weight:500}
+.lesson .row{flex-wrap:wrap}.row>*{flex-basis:40%!important}
+.opts{display:grid;grid-template-columns:1fr 1fr}.opts .text{text-align:left}.opts .text:nth-child(even of :not([hidden])){text-align:right}
