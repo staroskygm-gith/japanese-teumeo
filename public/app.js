@@ -80,11 +80,16 @@ function tick() {
 }
 const label = () => $('play').textContent = A.ended ? '다시 듣기' : A.paused ? '재생' : inGap() ? '다음으로' : '일시정지';
 const at = (list, t) => list.findLastIndex(x => x[0] <= t + .05);
+// 누구의 말인가: 왼쪽 붉은색 = 나, 오른쪽 초록색 = 상대 (장면 그림과 같은 규칙)
+const whoOf = (phase, p) => phase == 'guide' ? '' : phase == 'recall' ? 'me' : phase == 'understand' ? 'you' : p ? (p.hear ? 'you' : 'me') : '';
+const WHO = {me: '나', you: '상대', '': ''};
 function draw(t) {
   const c = T.cues[Math.max(0, at(T.cues, t))], p = L && data.flatMap(l => l.phrases).find(p => p.id === c[3]);
   $('phase').textContent = c[1] == 'check' && join ? '두 번 따라 말하고 누르세요' : PHASE[c[1]]; const hide = kind == 'ja' && !mean && c[1] != 'guide';
   $('cue').textContent = hide ? '화면을 끄고 귀로 들어 보세요' : c[2]; $('cue').classList.toggle('quiet', hide);
   $('read').textContent = hangul && p ? p.read : '';
+  const who = whoOf(c[1], p); $('stage').dataset.who = who; $('who').textContent = WHO[who]; $('who').hidden = !who;
+  if (who == 'you' && (c[1] == 'repeat' || c[1] == 'check')) $('phase').textContent = '상대 말 ' + $('phase').textContent;
   $('seek').value = t; $('cur').textContent = fmt(t);
 }
 function go(t) { A.currentTime = Math.max(0, Math.min(t, T.duration - .1)); draw(A.currentTime) }
@@ -98,7 +103,8 @@ function phrases() {
   $('scene').replaceChildren(...(SCENE[L.id] ? [sceneLink(L)] : []));
   $('hangul').textContent = hangul ? '한글 발음 숨기기' : '한글 발음 보기';
   $('phrases').replaceChildren(...L.phrases.map(p => {
-    const li = el('li'), b = el('button', p.ko); if (hangul) b.append(el('span', p.read));
+    const li = el('li'), b = el('button'), who = p.hear ? 'you' : 'me'; li.dataset.who = who;
+    b.append(el('b', WHO[who], 'who'), el('div', p.ko)); if (hangul) b.append(el('span', p.read));
     b.onclick = () => { A.pause(); clip.src = `audio/p-${p.id}.mp3`; clip.play().catch(() => fail('음성을 불러오지 못했습니다.')) };
     li.append(b); return li;
   }));
