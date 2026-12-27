@@ -58,8 +58,8 @@ function play() {
 // 이어폰 한 번 누르기는 기기에 따라 play 또는 pause로 들어온다
 const toggle = () => { if (!press()) A.paused ? play() : A.pause() };
 const inGap = () => join && !!cur && !A.paused && A.currentTime >= cur.g - .3 && A.currentTime < cur.k;
-function press() {
-  if (!inGap()) return false;
+function press(early) {
+  if (!inGap() && !(early && join && cur && !A.paused)) return false;
   const h = load('hard', {}); if (!tries) { delete h[cur.p]; save('hard', h) }
   const k = cur.k; cur = null; idle = 0; go(k + .02); return true;
 }
@@ -106,7 +106,9 @@ function phrases() {
 function session() {
   if (!('mediaSession' in navigator)) return; const m = navigator.mediaSession;
   m.metadata = new MediaMetadata({title: `${L.title} ${NAME[kind]}`, artist: '일본어', artwork: [{src: 'icon.svg', type: 'image/svg+xml', sizes: 'any'}]});
-  for (const [k, f] of Object.entries({play: () => press() || play(), pause: () => press() || A.pause(), previoustrack: () => step(-1), nexttrack: () => press() || step(1),
+  for (const [k, f] of Object.entries({play: () => press() || play(), pause: () => press() || A.pause(), previoustrack: () => step(-1), 
+    // 참여 모드에서는 두 번 누르기가 '다음으로'다. 박자가 어긋나도 구간을 건너뛰지 않는다
+    nexttrack: () => press(true) || (join && T.checks && !A.paused) || step(1),
     seekbackward: () => go(A.currentTime - 10), seekforward: () => go(A.currentTime + 10), seekto: e => go(e.seekTime)})) try { m.setActionHandler(k, f) } catch {}
 }
 const keep = () => { if (T && A.getAttribute('src') && !A.ended) save('last', {id: L.id, kind, t: A.currentTime}) };

@@ -125,7 +125,7 @@ def check(t, p):
     """문장 + 두 번 따라 말할 틈. 참여 모드는 s로 돌아가 반복하거나, 누르면 k(확인음)로 간다.
     자동 모드는 auto초만 기다리고 n으로 간다. e와 k 사이는 앱이 늦게 반응해도 되는 여유."""
     s = t.now(); d = t.ja(p["ja"], after=.2); g = t.now()
-    t.cue("check", p["ko"], p["id"]); t.turn(d * 2.4 + 1.8); e = t.now(); t.gap(.8)
+    t.cue("check", p["ko"], p["id"]); t.turn(d * 3 + 3); e = t.now(); t.gap(.8)
     k = t.now(); t.a.extend(okay()); t.gap(.3)
     t.checks.append({"p": p["id"], "s": s, "g": g, "e": e, "k": k, "n": t.now(), "auto": round(d * 1.2 + 1.1, 2)})
 
@@ -136,7 +136,7 @@ def ja_track(L, P):
     for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)):
         t.cue("guide", ko); t.ko(ko, .3); low(t, x, .6); low(t, x, .9)
     a = t.now()
-    t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 한 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
+    t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 두 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
     t.skips.append({"a": a, "b": t.now(), "when": "join"})
     t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
 
