@@ -64,9 +64,10 @@ function press() {   // 문장이 나오는 중이나 말할 틈에 누르면 �
 }
 // 이어폰 한 번 누르기(기기에 따라 play 또는 pause로 들어온다).
 // 참여 모드에서는 실수로 멈추지 않게, 때아닌 누르기는 1초쯤 간격으로 두 번일 때만 일시정지한다.
-let stray = 0;
+let stray = 0, pausedAt = 0;
 function ear(cmd) {
-  if (A.paused) { if (cmd == 'play') play(); return }
+  // 멈춘 뒤에도 pause를 보내는 이어폰이 있어, 1초가 지나면 어떤 신호든 다시 재생한다
+  if (A.paused) { if (cmd == 'play' || performance.now() - pausedAt > 1000) play(); return }
   if (!joinOn()) { if (cmd == 'pause') A.pause(); return }
   if (press()) return;
   const now = performance.now(), gap = now - stray;
@@ -136,7 +137,7 @@ function session() {
 const keep = () => { if (T && A.getAttribute('src') && !A.ended) save('last', {id: L.id, kind, t: A.currentTime}) };
 A.ontimeupdate = () => { tick(); draw(A.currentTime); if (!$('play').disabled) label(); if (Math.abs(A.currentTime - lastSave) > 5) { lastSave = A.currentTime; keep() } };
 A.onplay = label;
-A.onpause = () => { label(); keep() };
+A.onpause = () => { pausedAt = performance.now(); label(); keep() };
 $('pause').onclick = () => A.pause();
 A.onended = () => { const d = load('done', {}); d[L.id + kind] = new Date().toDateString(); save('done', d); save('last', null); if (joinOn()) save('joinHeard', true); label() };
 $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
