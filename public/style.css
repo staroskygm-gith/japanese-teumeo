@@ -26,6 +26,6 @@ a.scene{flex:1;display:flex;align-items:center;justify-content:center;min-height
 .quiet{color:var(--dim);font-size:22px;font-weight:500}
 .lesson .row{flex-wrap:wrap}.row>*{flex-basis:40%!important}
 .opts{display:grid;grid-template-columns:1fr 1fr}.opts .text{text-align:left}.opts .text:nth-child(even of :not([hidden])){text-align:right}
-#join{width:100%;margin-top:8px}#join[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#player .row{margin-top:8px}#player .controls button{padding:10px 4px}#play{transition:opacity .2s}#play.wait{opacity:.45}button:disabled{opacity:.45}#join[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 #stage #voice{padding:4px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .guiding #cue,.guiding #read{opacity:.4}

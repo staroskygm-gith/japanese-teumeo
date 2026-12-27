@@ -36,7 +36,7 @@ function home() {
 }
 
 async function open(l, k, at) {
-  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k]; mean = false; cur = null; tries = idle = 0; missed = new Set(); showMean(); showJoin();
+  const my = ++token; A.pause(); L = l; kind = k; T = l.tracks[k]; mean = false; cur = null; tries = idle = 0; missed = new Set(); stray = 0; showMean(); showJoin(); $('pause').hidden = !joinOn(); $('pause').disabled = true; $('play').classList.remove('wait');
   $('home').hidden = true; $('player').hidden = false; scrollTo(0, 0);
   $('ptitle').textContent = `${l.title} ${NAME[k]}`; $('dur').textContent = fmt(T.duration); $('seek').max = T.duration;
   $('save').href = T.src; $('save').download = `일본어-${l.title}-${NAME[k]}.mp3`;
@@ -55,14 +55,25 @@ function play() {
   if (!A.getAttribute('src')) return open(L, kind, 0);
   clip.pause(); A.play().catch(() => { $('play').textContent = '재생' });
 }
-// 이어폰 한 번 누르기는 기기에 따라 play 또는 pause로 들어온다
-const toggle = () => { if (!press()) A.paused ? play() : A.pause() };
-const inGap = () => join && !!cur && !A.paused && A.currentTime >= cur.g - .3 && A.currentTime < cur.k;
-function press(early) {
-  if (!inGap() && !(early && join && cur && !A.paused)) return false;
+const joinOn = () => join && !!T?.checks;
+const canNext = () => joinOn() && !!cur && !A.paused && A.currentTime < cur.k;
+function press() {   // 문장이 나오는 중이나 말할 틈에 누르면 다음으로
+  if (!canNext()) return false;
   const h = load('hard', {}); if (!tries) { delete h[cur.p]; save('hard', h) }
-  const k = cur.k; cur = null; idle = 0; go(k + .02); return true;
+  const k = cur.k; cur = null; idle = 0; stray = 0; go(k + .02); return true;
 }
+// 이어폰 한 번 누르기(기기에 따라 play 또는 pause로 들어온다).
+// 참여 모드에서는 실수로 멈추지 않게, 때아닌 누르기는 1초쯤 간격으로 두 번일 때만 일시정지한다.
+let stray = 0;
+function ear(cmd) {
+  if (A.paused) { if (cmd == 'play') play(); return }
+  if (!joinOn()) { if (cmd == 'pause') A.pause(); return }
+  if (press()) return;
+  const now = performance.now(), gap = now - stray;
+  if (stray && gap < 400) return;            // 빠른 연속 신호는 한 번으로 본다
+  if (stray && gap < 2500) { stray = 0; A.pause() } else stray = now;
+}
+const toggle = () => { if (A.paused) play(); else if (joinOn()) press(); else A.pause() };
 function tick() {
   if (!T?.checks || A.paused || A.seeking) return;
   const t = A.currentTime;
@@ -78,7 +89,12 @@ function tick() {
   if (idle < 3) { missed.add(c.p); const h = load('hard', {}); h[c.p] = 1; save('hard', h) }
   idle++; go(c.n);
 }
-const label = () => $('play').textContent = A.ended ? '다시 듣기' : A.paused ? '재생' : inGap() ? '다음으로' : '일시정지';
+const label = () => {
+  const on = joinOn();
+  $('play').textContent = A.ended ? '다시 듣기' : A.paused ? '재생' : on ? '다음으로' : '일시정지';
+  $('play').classList.toggle('wait', on && !A.paused && !canNext());   // 아직 누를 때가 아니면 흐리게
+  $('pause').hidden = !on; $('pause').disabled = A.paused;
+};
 const at = (list, t) => list.findLastIndex(x => x[0] <= t + .05);
 function draw(t) {
   const c = T.cues[Math.max(0, at(T.cues, t))], p = L && data.flatMap(l => l.phrases).find(p => p.id === c[3]);
@@ -112,16 +128,17 @@ function phrases() {
 function session() {
   if (!('mediaSession' in navigator)) return; const m = navigator.mediaSession;
   m.metadata = new MediaMetadata({title: `${L.title} ${NAME[kind]}`, artist: '일본어', artwork: [{src: 'icon.svg', type: 'image/svg+xml', sizes: 'any'}]});
-  for (const [k, f] of Object.entries({play: () => press() || play(), pause: () => press() || A.pause(), previoustrack: () => step(-1), 
+  for (const [k, f] of Object.entries({play: () => ear('play'), pause: () => ear('pause'), previoustrack: () => step(-1), 
     // 참여 모드에서는 두 번 누르기가 '다음으로'다. 박자가 어긋나도 구간을 건너뛰지 않는다
-    nexttrack: () => press(true) || (join && T.checks && !A.paused) || step(1),
+    nexttrack: () => press() || (joinOn() && !A.paused) || step(1),
     seekbackward: () => go(A.currentTime - 10), seekforward: () => go(A.currentTime + 10), seekto: e => go(e.seekTime)})) try { m.setActionHandler(k, f) } catch {}
 }
 const keep = () => { if (T && A.getAttribute('src') && !A.ended) save('last', {id: L.id, kind, t: A.currentTime}) };
 A.ontimeupdate = () => { tick(); draw(A.currentTime); if (!$('play').disabled) label(); if (Math.abs(A.currentTime - lastSave) > 5) { lastSave = A.currentTime; keep() } };
 A.onplay = label;
-A.onpause = () => { $('play').textContent = '재생'; keep() };
-A.onended = () => { const d = load('done', {}); d[L.id + kind] = new Date().toDateString(); save('done', d); save('last', null); if (T.checks && join) save('joinHeard', true); $('play').textContent = '다시 듣기' };
+A.onpause = () => { label(); keep() };
+$('pause').onclick = () => A.pause();
+A.onended = () => { const d = load('done', {}); d[L.id + kind] = new Date().toDateString(); save('done', d); save('last', null); if (joinOn()) save('joinHeard', true); label() };
 $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('seek').oninput = e => go(+e.target.value);
 $('back').onclick = () => { token++; A.pause(); clip.pause(); $('player').hidden = true; $('home').hidden = false; home() };
