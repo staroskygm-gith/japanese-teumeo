@@ -85,6 +85,11 @@ function draw(t) {
   $('phase').textContent = c[1] == 'check' && join ? '두 번 따라 말하고 누르세요' : PHASE[c[1]]; const hide = kind == 'ja' && !mean && c[1] != 'guide';
   $('cue').textContent = hide ? '화면을 끄고 귀로 들어 보세요' : c[2]; $('cue').classList.toggle('quiet', hide);
   $('read').textContent = hangul && p ? p.read : '';
+  // 뜻 보기: 남자 목소리(진행 말)가 나오는 동안 그 뜻을 배울 문장과 따로 보여 준다
+  const v = mean && T.guides?.find(x => t >= x[0] - .05 && t < x[1]), sub = v && c[1] != 'guide';
+  $('voice').hidden = !(mean && T.guides); $('voice').classList.toggle('on', !!v);
+  $('voice').textContent = v ? `안내 목소리: ${v[2]}${hangul ? ` (${v[3]})` : ''}` : '';
+  $('stage').classList.toggle('guiding', !!sub);
   $('seek').value = t; $('cur').textContent = fmt(t);
 }
 function go(t) { A.currentTime = Math.max(0, Math.min(t, T.duration - .1)); draw(A.currentTime) }

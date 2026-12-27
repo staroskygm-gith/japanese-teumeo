@@ -29,7 +29,7 @@ def tone():
     return array.array("h", (int(3800 * math.sin(math.pi * i / n) * math.sin(2 * math.pi * 660 * i / SR)) for i in range(n)))
 
 class Track:
-    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []
+    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []; s.guides = []
     def now(s): return round(len(s.a) / SR, 2)
     def cue(s, phase, text="", pid=None): s.cues.append([s.now(), phase, text, pid])
     def mark(s, label): s.marks.append([s.now(), label])
@@ -111,8 +111,10 @@ def low(t, text, after=.6):
     if text not in _guide:
         _guide[text] = pcm(["-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
                             f"asetrate={SR}*0.82,aresample={SR},atempo=1/0.82"], tts(JA, text, 150).tobytes())
-    t.a.extend(_guide[text]); t.gap(after)
+    a = t.now(); t.a.extend(_guide[text]); t.guides.append([a, round(t.now() + min(after, .4), 2), *GUIDE[text]]); t.gap(after)
 LISTEN, SPEAK, AGAIN, INJA, END = "聞いてください", "言ってください", "もう一度", "日本語で？", "おつかれさまでした"
+GUIDE = {LISTEN: ("들어 주세요", "키이테 쿠다사이"), SPEAK: ("말해 주세요", "잇테 쿠다사이"), AGAIN: ("한 번 더", "모- 이치도"),
+         INJA: ("일본어로는?", "니혼고데?"), END: ("수고하셨습니다", "오츠카레사마데시타")}
 
 def okay():
     b = array.array("h", bytes(2 * int(SR * .3)))
@@ -201,7 +203,7 @@ def main():
             # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
             v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind == "ja" else ""
             tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
-            if t.checks: tracks[kind].update(checks=t.checks, skips=t.skips)
+            if t.checks: tracks[kind].update(checks=t.checks, skips=t.skips, guides=t.guides)
             print(f"{f}: {t.now() / 60:.1f}분")
         for p in L["phrases"]: mp3(tts(JA, p["ja"], 165), f"p-{p['id']}.mp3")
         out.append({"id": L["id"], "title": L["title"], "scene": L["scene"], "tracks": tracks,
