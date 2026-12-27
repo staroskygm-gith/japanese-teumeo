@@ -7,6 +7,7 @@ let join = load('join', true), cur = null, tries = 0, idle = 0, missed = new Set
 const PHASE = {guide:'안내', listen:'들어 보세요', repeat:'따라 말하세요', recall:'일본어로 말해 보세요', understand:'무슨 뜻일까요?', answer:'정답', check:'따라 말하세요'};
 const SCENE = {l2: 'scene.html'}; // 움직이는 장면이 있는 레슨
 const sceneLink = l => { const a = el('a', '장면 보기', 'scene'); a.href = SCENE[l.id]; return a };
+const QUIZ = {l2: 'quiz.html'};   // 소리 듣고 그림 고르기
 const NAME = {learn:'레슨', review:'복습', ja:'일본어로'};
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e };
@@ -31,6 +32,7 @@ function home() {
       x.onclick = () => open(l, k, k == 'ja' && done[l.id + k] && (!join || load('joinHeard', false)) ? l.tracks[k].marks[1][0] : 0); r.append(x);
     }
     if (SCENE[l.id]) r.prepend(sceneLink(l));
+    if (QUIZ[l.id]) { const a = el('a', '그림 고르기' + (done[l.id + 'quiz'] ? ' ✓' : ''), 'scene'); a.href = QUIZ[l.id]; r.append(a) }
     s.append(r); h.append(s);
   });
 }

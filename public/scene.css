@@ -23,4 +23,9 @@ svg *{transform-box:fill-box;transform-origin:center}
 @keyframes steam{from{opacity:0;transform:translateY(6px)}50%{opacity:1}to{opacity:0;transform:translateY(-8px)}}
 @keyframes point{50%{transform:translateX(9px)}}
 @keyframes tap{45%,60%{transform:translate(44px,4px)}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.a{animation-duration:.01s!important;animation-iteration-count:1!important}}
+@media(prefers-reduced-motion:reduce){:not(#grid *).a{animation-duration:.01s!important;animation-iteration-count:1!important}}
+#msg{font-size:20px;font-weight:700;margin:4px 0 12px}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#grid button{padding:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;line-height:0}
+#grid svg{display:block;width:100%;height:auto;pointer-events:none}#grid .a{animation-play-state:paused!important}
+#view+#mean{margin-top:4px}
+#main{text-align:center}

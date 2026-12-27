@@ -1,6 +1,6 @@
-// 내용 버전: 2026-12-27 멈춘 뒤 다시 재생 개선 (음성이나 화면을 바꾸면 이 줄도 바꿔야 휴대폰이 새로 저장한다)
+// 내용 버전: 2026-12-27 그림 고르기 (음성이나 화면을 바꾸면 이 줄도 바꿔야 휴대폰이 새로 저장한다)
 // 온라인이면 최신 파일, 오프라인이면 저장본. 설치 시 모든 레슨을 미리 저장한다.
-const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest', 'scene.html', 'scene.css', 'scene.js'];
+const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest', 'scene.html', 'scene.css', 'scene.js', 'art.js', 'quiz.html', 'quiz.js'];
 const SFX = ['door', 'bag', 'yes', 'no', 'microwave', 'register', 'card'].map(k => `audio/sfx-${k}.mp3`);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(C); await c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})));
