@@ -87,7 +87,8 @@ function draw(t) {
   $('read').textContent = hangul && p ? p.read : '';
   // 뜻 보기: 남자 목소리(진행 말)가 나오는 동안 그 뜻을 배울 문장과 따로 보여 준다
   const v = mean && T.guides?.find(x => t >= x[0] - .05 && t < x[1]), sub = v && c[1] != 'guide';
-  $('voice').hidden = !(mean && T.guides); $('voice').classList.toggle('on', !!v);
+  // 안내 상자는 진행 표시 줄과 같은 자리를 번갈아 쓴다 (빈자리를 남기지 않기 위해)
+  $('voice').hidden = !sub; $('phase').hidden = !!sub; $('stage').classList.toggle('guide', c[1] == 'guide');
   $('voice').textContent = v ? `안내 목소리: ${v[2]}${hangul ? ` (${v[3]})` : ''}` : '';
   $('stage').classList.toggle('guiding', !!sub);
   $('seek').value = t; $('cur').textContent = fmt(t);

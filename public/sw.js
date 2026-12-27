@@ -1,4 +1,4 @@
-// 내용 버전: 2026-12-27 안내 목소리 뜻 표시 (음성이나 화면을 바꾸면 이 줄도 바꿔야 휴대폰이 새로 저장한다)
+// 내용 버전: 2026-12-27 위 여백 줄임 (음성이나 화면을 바꾸면 이 줄도 바꿔야 휴대폰이 새로 저장한다)
 // 온라인이면 최신 파일, 오프라인이면 저장본. 설치 시 모든 레슨을 미리 저장한다.
 const C = 'teumeo-v1', SHELL = ['./', 'app.js', 'style.css', 'data.json', 'icon.svg', 'manifest.webmanifest', 'scene.html', 'scene.css', 'scene.js'];
 const SFX = ['door', 'bag', 'yes', 'no', 'microwave', 'register', 'card'].map(k => `audio/sfx-${k}.mp3`);

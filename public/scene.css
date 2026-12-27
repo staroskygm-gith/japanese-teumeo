@@ -1,4 +1,4 @@
-#view{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:12px 0;background:#dbe8e0}
+#view{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:#dbe8e0}
 #view svg{display:block;width:100%;height:auto}
 #mean{min-height:36px;font-size:22px;font-weight:700;text-align:center}
 svg *{transform-box:fill-box;transform-origin:center}

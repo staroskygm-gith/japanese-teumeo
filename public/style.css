@@ -2,7 +2,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0f2421;--ink:#e6efea;--dim:#9db5ae;--line:#2b4842;--accent:#ef7a66;--on:#1b0f0c}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,"Noto Sans KR",sans-serif;word-break:keep-all}
-main{max-width:560px;margin:auto;padding:24px 20px 48px}
+main{max-width:560px;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 20px 48px}#home{padding-top:calc(16px + env(safe-area-inset-top))}
 h1{font-size:30px;line-height:1.3;margin:0 0 8px;text-wrap:balance}h2{font-size:18px;margin:32px 0 4px}p{margin:0}
 button,a.text{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px 16px;cursor:pointer;text-decoration:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -13,8 +13,8 @@ button,a.text{font:inherit;color:inherit;background:none;border:1px solid var(--
 .lesson{border-top:1px solid var(--line);padding:18px 0}.lesson h2{margin:0}
 .row{display:flex;gap:10px;margin-top:12px}.row button{flex:1}
 header{display:flex;justify-content:space-between;align-items:center}
-#stage{min-height:240px;display:flex;flex-direction:column;justify-content:center}
-#phase{color:var(--accent);font-weight:700;margin-bottom:8px}#read{color:var(--dim);font-size:20px;min-height:30px}
+#stage{min-height:156px;padding-top:4px}#stage.guide h1{font-size:21px;line-height:1.45}
+#phase,#stage #voice{min-height:40px;margin-bottom:6px;display:flex;align-items:center;font-weight:700}#phase{color:var(--accent)}#read{color:var(--dim);font-size:20px;min-height:30px}
 #seek{width:100%;accent-color:var(--accent);height:32px}.times{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin:16px 0 8px}.controls button{min-height:72px}#play{font-size:20px}
 .opts{display:flex;justify-content:space-between;flex-wrap:wrap}
@@ -27,6 +27,5 @@ a.scene{flex:1;display:flex;align-items:center;justify-content:center;min-height
 .lesson .row{flex-wrap:wrap}.row>*{flex-basis:40%!important}
 .opts{display:grid;grid-template-columns:1fr 1fr}.opts .text{text-align:left}.opts .text:nth-child(even of :not([hidden])){text-align:right}
 #join{width:100%;margin-top:8px}#join[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-#voice{min-height:48px;margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid transparent}
-#voice.on{border-color:var(--line);background:color-mix(in srgb,var(--ink) 12%,transparent);font-weight:700}
-.guiding #phase,.guiding #cue,.guiding #read{opacity:.4}
+#stage #voice{padding:4px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.guiding #cue,.guiding #read{opacity:.4}
