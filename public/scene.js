@@ -13,11 +13,10 @@ const yes = `<circle r="15" fill="none" stroke="#2f8f5b" stroke-width="6"/>`, no
 const arm = (d, c) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`;
 const hand = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#f6cfa8" ${SW}/>`;
 const CC = '#5f9e8f', MC = '#ef7a66';
-const YOU = '#1f7a68', ME = '#d6452f';
-const bubble = (side, s, d) => g(164, 52, `<path d="${side == 'c' ? 'M34 22l24 16l-8-28' : 'M-34 22l-24 20l8-32'}" fill="#fff" stroke="${side == 'c' ? YOU : ME}" stroke-width="4" stroke-linejoin="round"/><rect x="-54" y="-36" width="108" height="64" rx="18" fill="#fff" stroke="${side == 'c' ? YOU : ME}" stroke-width="4" stroke-linejoin="round"/><path d="${side == 'c' ? 'M33 24l16-14' : 'M-33 24l-16-14'}" stroke="#fff" stroke-width="8"/>${s}`, an('pop', .3, d));
+const bubble = (side, s, d) => g(164, 52, `<path d="${side == 'c' ? 'M34 22l24 16l-8-28' : 'M-34 22l-24 20l8-32'}" fill="#fff" ${SW}/><rect x="-54" y="-36" width="108" height="64" rx="18" fill="#fff" ${SW}/><path d="${side == 'c' ? 'M33 24l16-14' : 'M-33 24l-16-14'}" stroke="#fff" stroke-width="8"/>${s}`, an('pop', .3, d));
 const clerk = (front = '') => `<path d="M222 215v-68q0-28 36-28t36 28v68z" fill="${CC}" ${SW}/><path d="M240 122v93h36v-93" fill="#f7f4ea" ${SW}/>
 <g><circle cx="258" cy="90" r="28" fill="#f6cfa8" ${SW}/><path d="M229 88q-2-32 29-32t30 34q-8-2-12-14q-20 8-47 12z" fill="${K}"/><circle cx="243" cy="94" r="3" fill="${K}"/><circle cx="261" cy="94" r="3" fill="${K}"/><ellipse class="mouth c" cx="251" cy="106" rx="5" ry="3" fill="#a33"/></g>
-<path class="wave c" d="M220 98q-5 8 0 16M211 93q-8 13 0 26" fill="none" stroke="#1f7a68" stroke-width="4" stroke-linecap="round"/>${front}`;
+<path class="wave c" d="M220 98q-5 8 0 16M211 93q-8 13 0 26" fill="none" stroke="#d6452f" stroke-width="4" stroke-linecap="round"/>${front}`;
 const me = (head = '') => `<path d="M36 305v-108q0-32 40-32t40 32v108z" fill="${MC}" ${SW}/>
 <g ${head}><circle cx="76" cy="134" r="30" fill="#f6cfa8" ${SW}/><path d="M107 128q0-31-31-31t-31 38q0 14 8 20q4-18 6-28q26 2 48 1z" fill="#6b4632"/><circle cx="82" cy="138" r="3" fill="${K}"/><circle cx="98" cy="138" r="3" fill="${K}"/><ellipse class="mouth m" cx="90" cy="150" rx="5" ry="3" fill="#a33"/></g>
 <path class="wave m" d="M114 142q5 8 0 16M123 137q8 13 0 26" fill="none" stroke="#d6452f" stroke-width="4" stroke-linecap="round"/>`;
@@ -45,7 +44,6 @@ voice.onplaying = () => mouth(true); voice.onended = voice.onpause = () => mouth
 function draw(idle) {
   const v = $('view'); v.className = idle ? 'idle' : '';
   v.innerHTML = `<svg viewBox="0 0 360 300" aria-hidden="true">${room}${SC[i].svg}</svg>`;
-  const me = SC[i].who == 'm'; $('speaker').dataset.who = me ? 'me' : 'you'; $('who').textContent = me ? '나' : '상대';
   $('count').textContent = `${i + 1} / ${SC.length}`; meaning();
   $('prev').disabled = !i; $('next').textContent = i == SC.length - 1 ? '처음으로' : '다음';
 }

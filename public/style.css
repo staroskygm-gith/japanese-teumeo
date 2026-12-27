@@ -27,15 +27,3 @@ a.scene{flex:1;display:flex;align-items:center;justify-content:center;min-height
 .lesson .row{flex-wrap:wrap}.row>*{flex-basis:40%!important}
 .opts{display:grid;grid-template-columns:1fr 1fr}.opts .text{text-align:left}.opts .text:nth-child(even of :not([hidden])){text-align:right}
 #join{width:100%;margin-top:8px}#join[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-/* 왼쪽 붉은색 = 나, 오른쪽 초록색 = 상대 */
-:root{--you:#1f7a68;--you-on:#fff}@media(prefers-color-scheme:dark){:root{--you:#7ccbb8;--you-on:#0c211d}}
-.who{display:inline-block;padding:2px 12px;border-radius:8px;font-size:15px;background:var(--accent);color:var(--on)}
-[data-who=you] .who{background:var(--you);color:var(--you-on)}
-#stage .who{align-self:flex-start;margin-bottom:10px;font-size:18px}
-#stage[data-who=me],#stage[data-who=you]{padding:16px;border-radius:14px;border:2px solid var(--accent);margin:8px 0}
-#stage[data-who=me]{margin-right:36px;border-bottom-left-radius:0}
-#stage[data-who=you]{border-color:var(--you);margin-left:36px;border-bottom-right-radius:0;text-align:right}
-#stage[data-who=you] .who{align-self:flex-end}#stage[data-who=you] #phase{color:var(--you)}
-li[data-who=you] button{text-align:right}li .who{margin-bottom:4px}
-#speaker{margin:0 0 4px}#speaker[data-who=you]{text-align:right}#speaker .who{font-size:18px}
-#speaker[data-who=me]+#mean{text-align:left}#speaker[data-who=you]+#mean{text-align:right}

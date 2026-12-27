@@ -146,8 +146,8 @@ def ja_track(L, P):
             t.cue("understand", "어떤 장면일까요?"); t.ja(p["ja"], after=2.6)
             t.cue("answer", p["ko"], p["id"]); sfx(t, SFX[p["id"]], .4)
             check(t, p) if checked else t.ja(p["ja"], after=1); return
-        if asked: t.cue("understand", "점원의 말을 들어 보세요"); t.ja(asked["ja"], after=.4)
         t.cue("recall", p["ko"])
+        if asked: t.ja(asked["ja"], after=.4)
         sfx(t, SFX[p["id"]], .3)
         if not asked: low(t, INJA, .2)
         t.turn(dur(p) * 1.4 + 2.2)
