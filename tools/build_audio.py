@@ -131,16 +131,17 @@ def check(t, p):
     k = t.now(); t.a.extend(okay()); t.gap(.3)
     t.checks.append({"p": p["id"], "s": s, "g": g, "e": e, "k": k, "n": t.now(), "auto": round(d * 1.2 + 1.1, 2)})
 
-def ja_track(L, P):
+def ja_track(L, P, hard=False):
+    """hard=True: 어려운 말 복습. 표현마다 한 토막이고, 앱이 어려운 말의 토막만 들려준다."""
     J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
-    t.mark("진행 말 익히기")
-    t.guide("이제 일본어로 진행합니다. 낮은 목소리가 안내하는 말, 네 가지만 기억하세요.")
-    for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)):
+    if not hard: t.mark("진행 말 익히기")
+    if not hard: t.guide("이제 일본어로 진행합니다. 낮은 목소리가 안내하는 말, 네 가지만 기억하세요.")
+    for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)) if not hard else ():
         t.cue("guide", ko); t.ko(ko, .3); low(t, x, .6); low(t, x, .9)
     a = t.now()
-    t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 두 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
-    t.skips.append({"a": a, "b": t.now(), "when": "join"})
-    t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
+    if not hard: t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 두 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
+    if not hard: t.skips.append({"a": a, "b": t.now(), "when": "join"})
+    if not hard: t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
 
     def ask(p, asked=None, checked=True):
         """asked: 점원의 질문. 이어지는 네/아니요 효과음에 맞게 대답한다."""
@@ -156,6 +157,14 @@ def ja_track(L, P):
         t.cue("answer", p["ko"], p["id"])
         if checked: check(t, p)
         else: d = t.ja(p["ja"], after=.2); t.turn(d * 1.2 + .8)
+
+    if hard:
+        t.cue("guide", "어려운 말만 다시 해 봅시다"); low(t, AGAIN, 1)
+        for p in ps:
+            a = t.now(); t.mark(p["ko"]); ask(p); t.gap(.5)
+            t.skips.append({"a": a, "b": t.now(), "when": p["id"]})
+        t.cue("guide", "수고하셨습니다"); low(t, END, 1)
+        return t
 
     t.mark("가게 앞"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
     for i, p in enumerate(ps):
@@ -197,11 +206,11 @@ def main():
     for i, L in enumerate(Ls):
         tracks = {}
         ts = [("learn", learn(L, Ls[i - 1] if i else None, P)), ("review", review(L, P))]
-        if "ja" in L: ts.append(("ja", ja_track(L, P)))
+        if "ja" in L: ts += [("ja", ja_track(L, P)), ("hard", ja_track(L, P, hard=True))]
         for kind, t in ts:
             f = f"{L['id']}-{kind}.mp3"; mp3(t.a, f)
             # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
-            v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind == "ja" else ""
+            v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind in ("ja", "hard") else ""
             tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
             if t.checks: tracks[kind].update(checks=t.checks, skips=t.skips, guides=t.guides)
             print(f"{f}: {t.now() / 60:.1f}분")
