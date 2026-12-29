@@ -135,7 +135,7 @@ function phrases() {
   $('hangul').textContent = hangul ? '한글 발음 숨기기' : '한글 발음 보기';
   $('phrases').replaceChildren(...L.phrases.filter(p => kind != 'hard' || hardSet.has(p.id)).map(p => {
     const li = el('li'), b = el('button', p.ko); if (hangul) b.append(el('span', p.read));
-    b.onclick = () => { A.pause(); clip.src = `audio/p-${p.id}.mp3?v=2`; clip.play().catch(() => fail('음성을 불러오지 못했습니다.')) };
+    b.onclick = () => { A.pause(); clip.src = `audio/p-${p.id}.mp3?v=3`; clip.play().catch(() => fail('음성을 불러오지 못했습니다.')) };
     li.append(b); return li;
   }));
 }
