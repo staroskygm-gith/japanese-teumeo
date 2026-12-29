@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """content/lessons.json -> public/audio/*.mp3 + public/data.json (macOS say, ffmpeg 필요).
-음성 교체: JA_VOICE="Kyoko (Enhanced)" python3 tools/build_audio.py"""
-import array, hashlib, json, math, os, random, subprocess, wave
+음성 교체: JA_VOICE="Kyoko" python3 tools/build_audio.py (GAIN에도 크기를 추가). 낱말 음성이 바뀌면 public/*.js의 p-*.mp3?v= 번호도 올린다"""
+import array, functools, hashlib, json, math, os, random, subprocess, wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE, OUT = ROOT / ".cache", ROOT / "public/audio"
 SR = 22050
-JA, KO = os.environ.get("JA_VOICE", "Kyoko"), os.environ.get("KO_VOICE", "Yuna (Premium)")
+JA, KO = os.environ.get("JA_VOICE", "Kyoko (Enhanced)"), os.environ.get("KO_VOICE", "Yuna (Premium)")
+MAN = os.environ.get("GUIDE_VOICE", "Otoya (Enhanced)")   # 일본어 진행 안내
+# 음성마다 다른 크기를 약 -19 LUFS로 맞춘다. 효과음과 신호음은 묻히지 않게 조금 키운다.
+GAIN = {"Kyoko (Enhanced)": .65, "Otoya (Enhanced)": .72, "Yuna (Premium)": .81}
+FX = 1.4
+def amp(a, g): return array.array("h", (max(-32768, min(32767, int(x * g))) for x in a))
 CACHE.mkdir(exist_ok=True); OUT.mkdir(parents=True, exist_ok=True)
 
+@functools.lru_cache(None)
 def tts(voice, text, rate):
     f = CACHE / (hashlib.sha1(f"{voice}|{rate}|{text}".encode()).hexdigest() + ".wav")
     if not f.exists():
@@ -22,11 +29,11 @@ def tts(voice, text, rate):
     # 앞뒤 무음을 잘라 간격을 일정하게
     lo = next(i for i, x in enumerate(a) if abs(x) > 150)
     hi = next(i for i in range(len(a) - 1, -1, -1) if abs(a[i]) > 150)
-    return a[max(0, lo - 400):hi + 1500]
+    return amp(a[max(0, lo - 400):hi + 1500], GAIN.get(voice, 1))
 
 def tone():
     n = int(SR * .16)
-    return array.array("h", (int(3800 * math.sin(math.pi * i / n) * math.sin(2 * math.pi * 660 * i / SR)) for i in range(n)))
+    return array.array("h", (int(3800 * FX * math.sin(math.pi * i / n) * math.sin(2 * math.pi * 660 * i / SR)) for i in range(n)))
 
 class Track:
     def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []; s.guides = []
@@ -99,18 +106,18 @@ def review(L, P):
     roleplay(t, L, P); t.guide("복습을 마칩니다.")
     return t
 
-# ---- 일본어 진행 트랙: 효과음이 뜻을, 낮은 목소리가 진행을 맡는다 ----
+# ---- 일본어 진행 트랙: 효과음이 뜻을, 남자 목소리가 진행을 맡는다 ----
 def pcm(args, data=None):
     r = subprocess.run(["ffmpeg", "-v", "error", *args, "-f", "s16le", "-ar", str(SR), "-ac", "1", "-"], input=data, stdout=subprocess.PIPE, check=True)
     return array.array("h", r.stdout)
 _sfx, _guide = {}, {}
 def sfx(t, k, after=.4):
-    if k not in _sfx: _sfx[k] = pcm(["-i", str(OUT / f"sfx-{k}.mp3")])
+    if k not in _sfx:
+        a = pcm(["-i", str(OUT / f"sfx-{k}.mp3")]); _sfx[k] = amp(a, min(FX, 26000 / max(map(abs, a))))
     t.a.extend(_sfx[k]); t.gap(after)
 def low(t, text, after=.6):
     if text not in _guide:
-        _guide[text] = pcm(["-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
-                            f"asetrate={SR}*0.82,aresample={SR},atempo=1/0.82"], tts(JA, text, 150).tobytes())
+        _guide[text] = tts(MAN, text, 150)
     a = t.now(); t.a.extend(_guide[text]); t.guides.append([a, round(t.now() + min(after, .4), 2), *GUIDE[text]]); t.gap(after)
 LISTEN, SPEAK, AGAIN, INJA, END = "聞いてください", "言ってください", "もう一度", "日本語で？", "おつかれさまでした"
 GUIDE = {LISTEN: ("들어 주세요", "키이테 쿠다사이"), SPEAK: ("말해 주세요", "잇테 쿠다사이"), AGAIN: ("한 번 더", "모- 이치도"),
@@ -120,7 +127,7 @@ def okay():
     b = array.array("h", bytes(2 * int(SR * .3)))
     for at, f in ((0, 1047), (.08, 1397)):
         o, n = int(at * SR), int(.14 * SR)
-        for i in range(n): b[o + i] += int(3000 * min(1, i / 60) * math.exp(-5 * i / n) * math.sin(2 * math.pi * f * i / SR))
+        for i in range(n): b[o + i] += int(3000 * FX * min(1, i / 60) * math.exp(-5 * i / n) * math.sin(2 * math.pi * f * i / SR))
     return b
 
 def check(t, p):
@@ -135,7 +142,7 @@ def ja_track(L, P, hard=False):
     """hard=True: 어려운 말 복습. 표현마다 한 토막이고, 앱이 어려운 말의 토막만 들려준다."""
     J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
     if not hard: t.mark("진행 말 익히기")
-    if not hard: t.guide("이제 일본어로 진행합니다. 낮은 목소리가 안내하는 말, 네 가지만 기억하세요.")
+    if not hard: t.guide("이제 일본어로 진행합니다. 남자 목소리가 안내하는 말, 네 가지만 기억하세요.")
     for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)) if not hard else ():
         t.cue("guide", ko); t.ko(ko, .3); low(t, x, .6); low(t, x, .9)
     a = t.now()
@@ -197,7 +204,7 @@ def ja_track(L, P, hard=False):
 
 def mp3(samples, name):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
-                    "-b:a", "64k", str(OUT / name)], input=samples.tobytes(), check=True)
+                    "-b:a", "96k", str(OUT / name)], input=samples.tobytes(), check=True)
 
 def main():
     Ls = json.loads((ROOT / "content/lessons.json").read_text())
@@ -210,11 +217,11 @@ def main():
         for kind, t in ts:
             f = f"{L['id']}-{kind}.mp3"; mp3(t.a, f)
             # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
-            v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8] if kind in ("ja", "hard") else ""
+            v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8]
             tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}
             if t.checks: tracks[kind].update(checks=t.checks, skips=t.skips, guides=t.guides)
             print(f"{f}: {t.now() / 60:.1f}분")
-        for p in L["phrases"]: mp3(tts(JA, p["ja"], 165), f"p-{p['id']}.mp3")
+        with ThreadPoolExecutor(6) as ex: list(ex.map(lambda p: mp3(amp(tts(JA, p["ja"], 165), .7), f"p-{p['id']}.mp3"), L["phrases"]))
         out.append({"id": L["id"], "title": L["title"], "scene": L["scene"], "tracks": tracks,
                     "phrases": [{k: p.get(k) for k in ("id", "ko", "read", "note", "hear")} for p in L["phrases"]]})
     (ROOT / "public/data.json").write_text(json.dumps(out, ensure_ascii=False))
