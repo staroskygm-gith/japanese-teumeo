@@ -143,6 +143,7 @@ def check(t, p):
 def ja_track(L, P, hard=False):
     """hard=True: 어려운 말 복습. 표현마다 한 토막이고, 앱이 어려운 말의 토막만 들려준다."""
     J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
+    place, enter = J.get("place", "가게"), J.get("enter", "door")
     if not hard: t.mark("진행 말 익히기")
     if not hard: t.guide("이제 일본어로 진행합니다. 남자 목소리가 안내하는 말, 네 가지만 기억하세요.")
     for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)) if not hard else ():
@@ -150,7 +151,7 @@ def ja_track(L, P, hard=False):
     a = t.now()
     if not hard: t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 두 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
     if not hard: t.skips.append({"a": a, "b": t.now(), "when": "join"})
-    if not hard: t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, 가게로 들어갑니다.")
+    if not hard: t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, " + J.get("go", "가게로") + " 들어갑니다.")
 
     def ask(p, asked=None, checked=True):
         """asked: 점원의 질문. 이어지는 네/아니요 효과음에 맞게 대답한다."""
@@ -175,7 +176,7 @@ def ja_track(L, P, hard=False):
         t.cue("guide", "수고하셨습니다"); low(t, END, 1)
         return t
 
-    t.mark("가게 앞"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
+    t.mark(place + " 앞"); t.cue("listen", place + "에 들어갑니다"); sfx(t, enter, .8)
     for i, p in enumerate(ps):
         t.mark(p["ko"]); t.cue("listen", p["ko"], p["id"])
         low(t, LISTEN); sfx(t, SFX[p["id"]]); t.ja(p["ja"], after=.8); t.ja(p["ja"], slow=True, after=.8)
@@ -188,7 +189,7 @@ def ja_track(L, P, hard=False):
     t.mark("묻고 대답하기")
     for a, b in J["pairs"]: ask(P[b], P[a] if a else None)
     for n, talk in enumerate(J["talks"]):
-        t.mark(f"실전 대화 {n + 1}"); t.cue("listen", "가게에 들어갑니다"); sfx(t, "door", .8)
+        t.mark(f"실전 대화 {n + 1}"); t.cue("listen", place + "에 들어갑니다"); sfx(t, enter, .8)
         for kind, k in talk:
             if kind == "sfx": sfx(t, k, .6); continue
             p = P[k]
@@ -196,7 +197,7 @@ def ja_track(L, P, hard=False):
             t.cue("recall", p["ko"])
             if k in SFX: sfx(t, SFX[k], .3)
             t.turn(dur(p) * 1.4 + 2.2); t.cue("answer", p["ko"], p["id"]); t.ja(p["ja"], after=1.2)
-        sfx(t, "door", .8)
+        sfx(t, enter, .8)
     t.mark("마지막으로 한 번 더")   # 참여 모드에서는 누르지 못한 문장만 나온다
     for p in ps:
         a = t.now(); t.cue("listen", p["ko"], p["id"]); low(t, AGAIN, .4); sfx(t, SFX[p["id"]], .3); check(t, p)

@@ -15,8 +15,8 @@ function draw(idle) {
 }
 function meaning() { $('mean').textContent = shown ? P[SC[i].id] || '' : ''; $('show').textContent = shown ? '뜻 숨기기' : '뜻 보기' }
 function run() {
-  stop(); const s = SC[i], intro = started ? 0 : 1.3;
-  if (!started) { started = true; go(sfx('door')); $('play').textContent = '다시 보기' }
+  stop(); const s = SC[i], intro = started || !SET.enter ? 0 : 1.3;
+  if (!started) { started = true; if (SET.enter) go(sfx(SET.enter)); $('play').textContent = '다시 보기' }
   at(intro, () => { draw(); s.sfx.forEach(([k, t]) => at(t, () => go(sfx(k)))); at(s.say, speak); at(s.end, speak) });
 }
 function move(n) { stop(); i = n; shown = false; run() }
@@ -26,4 +26,5 @@ $('show').onclick = () => { shown = !shown; meaning() };
 $('voice').onclick = () => { stop(); speak() };
 document.addEventListener('visibilitychange', () => document.hidden && stop());
 fetch('data.json').then(r => r.json()).then(d => { for (const p of d.flatMap(l => l.phrases)) P[p.id] = p.ko; meaning() });
+document.title = SET.title + ' 장면';
 draw(true);

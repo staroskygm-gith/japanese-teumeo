@@ -28,6 +28,31 @@ for i in range(int(1.7 * SR)):
 note(b, 1.75, 1760, 1.2, .4, True)
 S["register"] = b = buf(.7); note(b, 0, 1320, .09, .2); note(b, .22, 1320, .09, .2)
 S["card"] = b = buf(.5); note(b, 0, 1568, .1, .22); note(b, .14, 2093, .2, .22)
+def hit(b, at, fs, d, v):   # 짧고 딱딱한 부딪힘
+    for f, a in fs: note(b, at, f, d, v * a, True)
+# 식당
+S["bell"] = b = buf(1.6)
+for i, (at, f) in enumerate(((0, 2093), (.09, 2637), (.2, 2349), (.33, 2637), (.5, 2093), (.72, 2349))): note(b, at, f, .8, .2 * .85 ** i, True)
+S["steps"] = b = buf(1.7)
+for i in range(3): hit(b, .5 * i, ((300, 1), (910, .4)), .09, .8); hit(b, .5 * i + .2, ((470, 1), (1400, .4)), .07, .6)
+S["menu"] = b = buf(1.3)
+for at in (0, .65):         # 책장: 스윽 커지다가 탁
+    lp = 0
+    for i in range(int(.38 * SR)):
+        t = i / SR; lp += (.15 + 1.2 * t) * (R.uniform(-1, 1) - lp); b[int(at * SR) + i] += .55 * lp * (t / .38) ** 2 * min(1, (.38 - t) / .02)
+    hit(b, at + .37, ((240, 1), (620, .5)), .06, .4)
+S["plates"] = b = buf(1.5)
+for at in (0, .7): hit(b, at, ((1870, 1), (3120, .7), (4650, .4)), .3, .28); hit(b, at, ((210, 1),), .1, .4); hit(b, at + .07, ((2050, 1), (3400, .5)), .18, .12)
+S["water"] = b = buf(2.2)
+for _ in range(110):        # 보글보글: 컵이 찰수록 높아진다
+    o = R.uniform(0, 1.95); f = R.uniform(420, 800) * (1 + o * .55); d = R.uniform(.03, .08); s = int(o * SR)
+    for i in range(int(d * SR)):
+        t = i / SR; b[s + i] += .14 * math.sin(math.pi * t / d) * math.sin(6.2832 * (f * t + f * 3 * t * t))
+lp = 0
+for i in range(int(2.1 * SR)): t = i / SR; lp += .3 * (R.uniform(-1, 1) - lp); b[i] += .1 * lp * min(1, t * 6, (2.1 - t) * 6)
+S["bill"] = b = buf(1.5)    # 철컥, 찰랑
+hit(b, 0, ((260, 1), (700, .6)), .07, .5); hit(b, .12, ((330, 1), (900, .6)), .07, .5); note(b, .24, 2489, 1.1, .3, True)
+for i, at in enumerate((.5, .6, .68, .8)): hit(b, at, ((3100 + 260 * (i % 3), 1), (4700, .5)), .16, .12)
 for k, b in S.items():
     pcm = array.array("h", (int(max(-1, min(1, x)) * 30000) for x in b))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "64k", str(OUT / f"sfx-{k}.mp3")], input=pcm.tobytes(), check=True)

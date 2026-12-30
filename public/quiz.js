@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id), voice = new Audio(), cache = {};
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+document.title = SET.title + ' 그림 고르기';
 let queue = [], n = 0, wrong = new Set(), timers = [], P = {}, state = 'ready';
 const at = (s, f) => timers.push(setTimeout(f, s * 1000));
 const go = a => { a.currentTime = 0; a.play().catch(() => {}) };
@@ -41,7 +42,7 @@ function answer(ok) {
 }
 function next() { ++n < queue.length ? ask() : finish() }
 function finish() {
-  stop(); state = 'done'; const d = load('done', {}); d.l2quiz = new Date().toDateString(); save('done', d);
+  stop(); state = 'done'; const d = load('done', {}); d[LID + 'quiz'] = new Date().toDateString(); save('done', d);
   $('count').textContent = ''; $('mean').textContent = ''; $('grid').hidden = $('view').hidden = $('again').hidden = $('show').hidden = true;
   $('msg').textContent = wrong.size ? `${SC.length}개 중 ${SC.length - wrong.size}개를 바로 알아들었어요. 아래 말은 다시 들어 보세요.` : `${SC.length}개를 모두 알아들었어요!`;
   $('phrases').replaceChildren(...[...wrong].map(id => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = P[id] || '다시 듣기'; b.onclick = () => speak(id); li.append(b); return li }));
