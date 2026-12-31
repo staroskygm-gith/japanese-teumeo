@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """content/lessons.json -> public/audio/*.mp3 + public/data.json (macOS say, ffmpeg 필요).
-음성 교체: JA_VOICE="Kyoko" python3 tools/build_audio.py (GAIN에도 크기를 추가). 낱말 음성이 바뀌면 public/*.js의 p-*.mp3?v= 번호도 올린다"""
+음성 교체: JA_VOICE="Kyoko" python3 tools/build_audio.py (GAIN에도 크기를 추가). 낱말 음성이 바뀌면 public/*.js의 p-*.mp3?v= 번호도 올린다.
+주의: say가 行って를 "おこなって", 何ですか를 "なにですか"로 잘못 읽어 가나로 적는다. 읽는 법이 둘 이상인 한자는 가나로 만든 소리와 비교해 볼 것"""
 import array, functools, hashlib, json, math, os, random, subprocess, wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path

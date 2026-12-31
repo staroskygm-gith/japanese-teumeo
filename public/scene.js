@@ -5,7 +5,7 @@ const stop = () => { timers.forEach(clearTimeout); timers = []; voice.pause(); O
 const mouth = on => $('view').classList.toggle('talk-' + SC[i].who, on) || $('view').classList.remove('talk-' + (SC[i].who == 'c' ? 'm' : 'c'));
 const go = a => { a.currentTime = 0; a.play().catch(() => {}) };
 const at = (s, f) => timers.push(setTimeout(f, s * 1000));
-const speak = () => { voice.src = `audio/p-${SC[i].id}.mp3?v=3`; go(voice) };
+const speak = () => { voice.src = `audio/p-${SC[i].id}.mp3?v=4`; go(voice) };
 voice.onplaying = () => mouth(true); voice.onended = voice.onpause = () => mouth(false);
 function draw(idle) {
   const v = $('view'); v.className = idle ? 'idle' : '';

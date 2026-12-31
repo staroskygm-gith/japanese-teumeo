@@ -10,7 +10,7 @@ const go = a => { a.currentTime = 0; a.play().catch(() => {}) };
 const sfx = k => (cache[k] ??= new Audio(`audio/sfx-${k}.mp3`));
 const talk = (s, on) => $('view').classList.toggle('talk-' + s.who, on);
 const stop = () => { timers.forEach(clearTimeout); timers = []; voice.pause(); Object.values(cache).forEach(a => a.pause()) };
-const speak = id => { const u = `audio/p-${id}.mp3?v=3`; if (!voice.src.endsWith(u)) voice.src = u; go(voice) };
+const speak = id => { const u = `audio/p-${id}.mp3?v=4`; if (!voice.src.endsWith(u)) voice.src = u; go(voice) };
 voice.onplaying = () => state == 'shown' && talk(queue[n].s, true);
 voice.onended = voice.onpause = () => $('view').className = '';
 
