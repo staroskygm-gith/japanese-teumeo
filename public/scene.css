@@ -32,6 +32,10 @@ svg *{transform-box:fill-box;transform-origin:center}
 @keyframes stream{from,to{opacity:0}6%,94%{opacity:1}}
 @keyframes pour{from{transform:translate(70px,20px);opacity:0}18%,90%{transform:none;opacity:1}to{transform:translate(60px,16px);opacity:0}}
 @keyframes pay{from{transform:translateX(-40px)}45%,60%{transform:translateX(26px)}to{transform:none}}
+@keyframes goright{from{transform:translateX(-30px);opacity:0}30%,75%{opacity:1}to{transform:translateX(30px);opacity:0}}
+@keyframes goleft{from{transform:translateX(30px);opacity:0}30%,75%{opacity:1}to{transform:translateX(-30px);opacity:0}}
+@keyframes goup{from{transform:translateY(16px);opacity:0}30%,75%{opacity:1}to{transform:translateY(-16px);opacity:0}}
+@keyframes passing{from{transform:translateX(370px)}to{transform:translateX(-290px)}}
 @media(prefers-reduced-motion:reduce){:not(#grid *).a{animation-duration:.01s!important;animation-iteration-count:1!important}}
 #msg{font-size:20px;font-weight:700;margin:4px 0 12px}
 #grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#grid button{padding:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;line-height:0}

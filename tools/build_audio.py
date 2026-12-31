@@ -38,7 +38,7 @@ def tone():
 def voice(p): return MAN if p and p.get("hear") else JA   # 상대 말은 남자, 내 말은 여자. 일본어 진행 트랙은 안내가 남자라 예외
 
 class Track:
-    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []; s.guides = []
+    def __init__(s): s.a = array.array("h"); s.cues = []; s.marks = []; s.checks = []; s.skips = []; s.guides = []; s.pans = []
     def now(s): return round(len(s.a) / SR, 2)
     def cue(s, phase, text="", pid=None): s.cues.append([s.now(), phase, text, pid])
     def mark(s, label): s.marks.append([s.now(), label])
@@ -113,9 +113,11 @@ def pcm(args, data=None):
     r = subprocess.run(["ffmpeg", "-v", "error", *args, "-f", "s16le", "-ar", str(SR), "-ac", "1", "-"], input=data, stdout=subprocess.PIPE, check=True)
     return array.array("h", r.stdout)
 _sfx, _guide = {}, {}
+SIDE = {"left": 0, "right": 1}   # 한쪽 귀에서만 나는 효과음
 def sfx(t, k, after=.4):
     if k not in _sfx:
-        a = pcm(["-i", str(OUT / f"sfx-{k}.mp3")]); _sfx[k] = amp(a, min(FX, 26000 / max(map(abs, a))))
+        a = pcm(["-i", str(OUT / f"sfx-{k}.mp3")]); _sfx[k] = amp(a, min(FX * (2 if k in SIDE else 1), 26000 / max(map(abs, a))))
+    if k in SIDE: t.pans.append((len(t.a), len(t.a) + len(_sfx[k]), SIDE[k]))
     t.a.extend(_sfx[k]); t.gap(after)
 def low(t, text, after=.6):
     if text not in _guide:
@@ -143,7 +145,7 @@ def check(t, p):
 def ja_track(L, P, hard=False):
     """hard=True: 어려운 말 복습. 표현마다 한 토막이고, 앱이 어려운 말의 토막만 들려준다."""
     J, t = L["ja"], Track(); SFX = J["sfx"]; ps = L["phrases"]
-    place, enter = J.get("place", "가게"), J.get("enter", "door")
+    place, enter = J.get("place", "가게"), J.get("enter", "door"); going = J.get("going", place + "에 들어갑니다")
     if not hard: t.mark("진행 말 익히기")
     if not hard: t.guide("이제 일본어로 진행합니다. 남자 목소리가 안내하는 말, 네 가지만 기억하세요.")
     for ko, x in (("들어 주세요.", LISTEN), ("말해 주세요.", SPEAK), ("한 번 더.", AGAIN), ("일본어로는?", INJA)) if not hard else ():
@@ -151,7 +153,7 @@ def ja_track(L, P, hard=False):
     a = t.now()
     if not hard: t.guide("지금은 참여 모드입니다. 문장을 듣고 두 번 따라 말한 뒤, 이어폰 버튼을 두 번 누르면 다음으로 갑니다. 누르지 않으면 같은 문장을 다시 들려 드립니다.")
     if not hard: t.skips.append({"a": a, "b": t.now(), "when": "join"})
-    if not hard: t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, " + J.get("go", "가게로") + " 들어갑니다.")
+    if not hard: t.guide("뜻은 장면에서 들은 효과음이 알려 줍니다. 신호음이 나면 말하세요. 그럼, " + J.get("start", J.get("go", "가게로") + " 들어갑니다."))
 
     def ask(p, asked=None, checked=True):
         """asked: 점원의 질문. 이어지는 네/아니요 효과음에 맞게 대답한다."""
@@ -176,7 +178,7 @@ def ja_track(L, P, hard=False):
         t.cue("guide", "수고하셨습니다"); low(t, END, 1)
         return t
 
-    t.mark(place + " 앞"); t.cue("listen", place + "에 들어갑니다"); sfx(t, enter, .8)
+    t.mark(J.get("first", place + " 앞")); t.cue("listen", going); sfx(t, enter, .8)
     for i, p in enumerate(ps):
         t.mark(p["ko"]); t.cue("listen", p["ko"], p["id"])
         low(t, LISTEN); sfx(t, SFX[p["id"]]); t.ja(p["ja"], after=.8); t.ja(p["ja"], slow=True, after=.8)
@@ -189,11 +191,11 @@ def ja_track(L, P, hard=False):
     t.mark("묻고 대답하기")
     for a, b in J["pairs"]: ask(P[b], P[a] if a else None)
     for n, talk in enumerate(J["talks"]):
-        t.mark(f"실전 대화 {n + 1}"); t.cue("listen", place + "에 들어갑니다"); sfx(t, enter, .8)
+        t.mark(f"실전 대화 {n + 1}"); t.cue("listen", going); sfx(t, enter, .8)
         for kind, k in talk:
             if kind == "sfx": sfx(t, k, .6); continue
             p = P[k]
-            if kind == "hear": t.cue("understand", "점원의 말을 들어 보세요"); t.ja(p["ja"], after=.5); continue
+            if kind == "hear": t.cue("understand", J.get("other", "점원") + "의 말을 들어 보세요"); t.ja(p["ja"], after=.5); continue
             t.cue("recall", p["ko"])
             if k in SFX: sfx(t, SFX[k], .3)
             t.turn(dur(p) * 1.4 + 2.2); t.cue("answer", p["ko"], p["id"]); t.ja(p["ja"], after=1.2)
@@ -205,8 +207,13 @@ def ja_track(L, P, hard=False):
     t.cue("guide", "수고하셨습니다"); low(t, END, 1)
     return t
 
-def mp3(samples, name):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
+def mp3(samples, name, pans=()):
+    ch = 1
+    if pans:
+        st = array.array("h", bytes(4 * len(samples))); st[0::2] = samples; st[1::2] = samples; ch = 2
+        for a, b, side in pans: st[2 * a + 1 - side:2 * b:2] = array.array("h", bytes(2 * (b - a)))
+        samples = st
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", str(ch), "-i", "-",
                     "-b:a", "96k", str(OUT / name)], input=samples.tobytes(), check=True)
 
 def main():
@@ -218,7 +225,7 @@ def main():
         ts = [("learn", learn(L, Ls[i - 1] if i else None, P)), ("review", review(L, P))]
         if "ja" in L: ts += [("ja", ja_track(L, P)), ("hard", ja_track(L, P, hard=True))]
         for kind, t in ts:
-            f = f"{L['id']}-{kind}.mp3"; mp3(t.a, f)
+            f = f"{L['id']}-{kind}.mp3"; mp3(t.a, f, t.pans)
             # 내용이 바뀌면 주소도 바뀌어 휴대폰에 저장된 옛 음성을 대신한다
             v = "?v=" + hashlib.sha1((OUT / f).read_bytes()).hexdigest()[:8]
             tracks[kind] = {"src": f"audio/{f}{v}", "duration": t.now(), "cues": t.cues, "marks": t.marks}

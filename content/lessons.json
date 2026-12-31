@@ -39,11 +39,16 @@
 "phrases":[
 {"id":"eki","ko":"역은 어디예요?","ja":"駅はどこですか？","read":"에키와 도코데스카?","chunks":["駅は","どこですか？"]},
 {"id":"toire","ko":"화장실은 어디예요?","ja":"トイレはどこですか？","read":"토이레와 도코데스카?","note":"앞의 장소만 바꾸면 무엇이든 물을 수 있습니다."},
+{"id":"asoko","hear":true,"ko":"저기예요","ja":"あそこです","read":"아소코데스","note":"멀리 있는 곳을 가리키며 하는 말입니다."},
 {"id":"massugu","hear":true,"ko":"쭉 가세요","ja":"まっすぐ行ってください","read":"맛스구 잇테 쿠다사이","chunks":["まっすぐ","行ってください"]},
 {"id":"migi","hear":true,"ko":"오른쪽이에요","ja":"右です","read":"미기데스"},
 {"id":"hidari","hear":true,"ko":"왼쪽이에요","ja":"左です","read":"히다리데스"},
 {"id":"ikitai","ko":"여기에 가고 싶어요","ja":"ここに行きたいです","read":"코코니 이키타이데스","chunks":["ここに","行きたいです"],"note":"지도를 보여 주며 말해 보세요."}],
-"dialog":[["say","지나가는 사람을 불러 보세요.","sumimasen"],["say","지도를 보여 주며, 여기에 가고 싶다고 하세요.","ikitai"],["hear","massugu"],["hear","migi"],["say","감사 인사를 하세요.","arigatou"]]},
+"dialog":[["say","지나가는 사람을 불러 보세요.","sumimasen"],["say","지도를 보여 주며, 여기에 가고 싶다고 하세요.","ikitai"],["hear","massugu"],["hear","migi"],["say","감사 인사를 하세요.","arigatou"]],
+"ja":{"start":"거리로 나갑니다.","going":"거리를 걷고 있습니다","first":"거리에서","other":"상대","enter":"street",
+"sfx":{"eki":"train","toire":"flush","asoko":"far","massugu":"go","migi":"right","hidari":"left","ikitai":"map"},
+"pairs":[[null,"eki"],[null,"migi"],[null,"toire"],[null,"asoko"],[null,"ikitai"],[null,"hidari"],[null,"massugu"]],
+"talks":[[["say","sumimasen"],["say","ikitai"],["hear","massugu"],["hear","migi"],["say","arigatou"]],[["say","sumimasen"],["say","toire"],["hear","asoko"],["hear","hidari"],["say","arigatou"]]]}},
 {"id":"l5","title":"호텔","scene":"호텔에 도착했습니다. 체크인을 하고 짐도 맡겨 봅시다.",
 "phrases":[
 {"id":"checkin","ko":"체크인 부탁합니다","ja":"チェックイン、お願いします","read":"첵쿠인, 오네가이시마스","chunks":["チェックイン","お願いします"]},

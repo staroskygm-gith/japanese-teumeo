@@ -41,6 +41,15 @@ for i, at in enumerate((.5, .6, .68, .8)): hit(b, at, ((3100 + 260 * (i % 3), 1)
 S["star"] = b = buf(1.3)    # 반짝: 빠르게 올라가는 맑은 소리
 for i, f in enumerate((1047, 1319, 1568, 2093, 2637)): note(b, i * .08, f, .5 + .1 * i, .2, True)
 for f in (ROOT / "content/sfx").glob("*.mp3"): shutil.copy(f, OUT / f"sfx-{f.name}")   # 실제 녹음
+# 길 묻기: 방향은 한쪽 귀에서만 난다. 휴대폰 스피커로 들어도 구별되게 높낮이도 다르다
+S["right"] = b = buf(1.1)
+for at in (0, .5): note(b, at, 1047, .3, .4, True); note(b, at + .12, 1397, .45, .4, True)
+S["left"] = b = buf(1.1)
+for at in (0, .5): note(b, at, 659, .3, .45, True); note(b, at + .12, 494, .45, .45, True)
+S["far"] = b = buf(1.7)     # 핑, 핑, 핑: 점점 멀어진다
+for i, v in enumerate((.6, .26, .1)): note(b, i * .45, 1175, .7, v, True)
+SIDE = {"left": 0, "right": 1}
 for k, b in S.items():
-    pcm = array.array("h", (int(max(-1, min(1, x)) * 30000) for x in b))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "64k", str(OUT / f"sfx-{k}.mp3")], input=pcm.tobytes(), check=True)
+    pcm, ch = array.array("h", (int(max(-1, min(1, x)) * 30000) for x in b)), 1
+    if k in SIDE: st = array.array("h", bytes(4 * len(pcm))); st[SIDE[k]::2] = pcm; pcm, ch = st, 2
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", str(ch), "-i", "-", "-b:a", "64k", str(OUT / f"sfx-{k}.mp3")], input=pcm.tobytes(), check=True)

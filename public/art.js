@@ -58,8 +58,33 @@ const DINER = [
  {id:'omizu', who:'m', say:.9, sfx:[['pour', 3.2]], end:7, svg: cook() + table + g(172, 210, glass(water(an('fill', 1.9, 3.3)))) + `<path d="M176 172v36" stroke="#6db7e8" stroke-width="5" stroke-linecap="round" ${an('stream', 2, 3.2)}/>` + `<g ${an('pour', 3, 2.5)}>${arm('M232 150L222 164', CC)}${g(200, 166, `<g transform="rotate(-38)">${pitcher}</g>`)}${hand(220, 166)}</g>` + bubble('m', g(-20, 0, small(glass(water('')), 1.1)) + g(20, 0, small(drop, 1.3)), .5) + me()},
  {id:'okaikei', who:'m', say:.9, sfx:[['bill', 4.3]], end:7, svg: cook() + table + g(262, 222, small(ramen.replace('#ffe2a0', '#fff').replace(/<circle.*$/, ''), .8)) + `<g ${an('fromright', .7, 2.8)}>${g(182, 226, `<rect x="-36" y="-12" width="72" height="24" rx="5" fill="#41544f" ${SW}/>`)}${g(166, 212, small(slip, .75))}</g>` + bubble('m', g(-22, 0, slip) + g(20, 0, cash), .5) + me() + `<g ${an('pay', 1.6, 3.6)}>${arm('M104 210L126 206', MC)}${g(152, 214, cash)}${hand(134, 208)}</g>`},
 ];
-const SETS = {l2: {title: '편의점', sc: CONBINI, room: shop, enter: 'door'}, l3: {title: '식당', sc: DINER, room: diner}};
+// ---- 거리 ---- 상대는 지나가는 사람. 오른쪽, 왼쪽은 화면에서 보는 방향이다
+const street = `<rect width="360" height="300" fill="#dcebf3"/><g fill="#c2d5df"><path d="M0 130h34v100h-34zM40 150h44v80h-44zM128 142h30v88h-30zM196 126h26v104h-26zM300 146h60v84h-60z"/></g><path d="M0 100h360" stroke="#93a5ae" stroke-width="9"/><path d="M20 104v126M150 104v126M200 104v126M340 104v126" stroke="#a9b9c1" stroke-width="7"/><path d="M0 230h360v70H0z" fill="#cfd1cb"/><path d="M0 230h360" stroke="#9aa39f" stroke-width="3"/>`;
+const passer = (front = '') => `<path d="M222 305v-158q0-28 36-28t36 28v158z" fill="#7d8fc9" ${SW}/><path d="M248 120l10 14l10-14" fill="#fff" ${SW}/><path d="M258 136v164" ${SW}/>
+<g><circle cx="258" cy="90" r="28" fill="#f6cfa8" ${SW}/><path d="M229 88q-2-32 29-32t30 34q-8-2-12-14q-20 8-47 12z" fill="#8b8f94"/><circle cx="243" cy="94" r="7" fill="none" stroke="${K}" stroke-width="2"/><circle cx="261" cy="94" r="7" fill="none" stroke="${K}" stroke-width="2"/><circle cx="243" cy="94" r="2.500" fill="${K}"/><circle cx="261" cy="94" r="2.500" fill="${K}"/><ellipse class="mouth c" cx="251" cy="108" rx="5" ry="3" fill="#a33"/></g>
+<path class="wave c" d="M220 98q-5 8 0 16M211 93q-8 13 0 26" fill="none" stroke="#d6452f" stroke-width="4" stroke-linecap="round"/>${front}`;
+const PC = '#7d8fc9';
+const arrow = `<path d="M-24-7h22v-13l26 20l-26 20v-13h-22z" fill="#d6452f" ${SW}/>`;
+const turned = (deg, s) => `<g transform="rotate(${deg}) scale(${s})">${arrow}</g>`;
+// 움직이는 방향은 키프레임으로 정한다 (부모를 돌리면 회전 중심이 따라 움직여 방향이 틀어진다)
+const way = (x, y, deg, k, s = 1) => g(x, y, turned(deg, s), an({0: 'goright', 180: 'goleft', '-90': 'goup'}[deg], 1.6, k, 4));
+const train = `<rect x="-19" y="-22" width="38" height="38" rx="7" fill="#8cc79a" ${SW}/><rect x="-13" y="-16" width="26" height="15" rx="3" fill="#fff" ${SW}/><circle cx="-10" cy="8" r="3" fill="#ffd36b"/><circle cx="10" cy="8" r="3" fill="#ffd36b"/><path d="M-11 17l-5 7M11 17l5 7" ${SW}/>`;
+const cars = [0, 92, 184].map(x => `<rect x="${x}" y="64" width="88" height="32" rx="6" fill="#8cc79a" ${SW}/><path d="M${x + 10} 72h14v10h-14zM${x + 37} 72h14v10h-14zM${x + 64} 72h14v10h-14z" fill="#fff"/>`).join('');
+const toilet = `<rect x="6" y="-22" width="13" height="26" rx="2" fill="#fff" ${SW}/><path d="M-20 0h34q0 13-12 15v8h-14v-8q-8-3-8-15z" fill="#fff" ${SW}/><path d="M-22 0h38" stroke="#4d7fc4" stroke-width="5" stroke-linecap="round"/>`;
+const pin = `<path d="M0 20q-15-19-15-28a15 15 0 0 1 30 0q0 9-15 28z" fill="#d6452f" ${SW}/><circle cy="-8" r="5" fill="#fff"/>`;
+const house = `<path d="M-20 22v-26l20-16l20 16v26z" fill="#fff" ${SW}/><rect x="-6" y="6" width="12" height="16" fill="#8b5a3c"/>`;
+const chart = `<path d="M-34-20l22 6l24-6l22 6v36l-22-6l-24 6l-22-6z" fill="#fff" ${SW}/><path d="M-12-14v36M12-20v36" stroke="#b9cbc3" stroke-width="3"/><path d="M-28 10q14-12 26-4t24-8" fill="none" stroke="#8cc79a" stroke-width="5"/>`;
+const TOWN = [
+ {id:'eki', who:'m', say:2.4, sfx:[['train', .1]], end:7, svg: `<g ${an('passing', 2.4, 0)}>${cars}</g>` + passer() + bubble('m', g(-20, 0, train) + g(26, -4, q), 2) + me()},
+ {id:'toire', who:'m', say:2.4, sfx:[['flush', .1]], end:7, svg: passer() + bubble('m', g(-20, 0, toilet) + g(28, -4, q), 1) + `<g ${an('wiggle', .4, .2, 5)}>${me()}</g>`},
+ {id:'asoko', who:'c', say:2, sfx:[['far', .7]], end:6.7, svg: g(170, 208, small(house, .7)) + passer(`<g ${an('reach', .6, .1)}>${arm('M230 152L206 160', PC)}${hand(198, 163)}</g>`) + g(170, 172, small(pin, .9), an('drop', .4, .7)) + bubble('c', g(-20, 0, house) + g(26, -2, pin), 1.6) + me()},
+ {id:'massugu', who:'c', say:2.3, sfx:[['go', .1]], end:7, svg: `<path d="M118 300l42-70h22l42 70z" fill="#9ea6a3" ${SW}/>` + way(171, 262, -90, .1, .95) + passer(`<g ${an('rise', .5, .1)}>${arm('M232 152L208 132', PC)}${hand(202, 126)}</g>`) + bubble('c', turned(-90, 1.05), 1.4) + me()},
+ {id:'migi', who:'c', say:1.5, sfx:[['right', .3]], end:6.3, svg: way(172, 266, 0, .3, 1.5) + passer(`<g ${an('point', .7, .4, 3)}>${arm('M284 152L316 146', PC)}${hand(326, 144)}</g>`) + bubble('c', turned(0, 1.2), .9) + me()},
+ {id:'hidari', who:'c', say:1.5, sfx:[['left', .3]], end:6.3, svg: way(172, 266, 180, .3, 1.5) + passer(`<g ${an('point', .7, .4, 3)}>${arm('M232 152L202 146', PC)}${hand(192, 144)}</g>`) + bubble('c', turned(180, 1.2), .9) + me()},
+ {id:'ikitai', who:'m', say:1.8, sfx:[['map', .1]], end:6.6, svg: passer() + g(166, 214, chart, an('open', .7, .1)) + g(180, 200, small(pin, .7), an('drop', .4, 1)) + bubble('m', g(-32, 2, small(man(MC), .85)) + g(-3, 0, small(arrow, .5)) + g(30, 0, small(pin, .95)), 1.3) + me() + `<g ${an('point', .7, 1.4, 3)}>${arm('M104 205L132 212', MC)}${hand(140, 213)}</g>`},
+];
+const SETS = {l2: {title: '편의점', sc: CONBINI, room: shop, enter: 'door'}, l3: {title: '식당', sc: DINER, room: diner}, l4: {title: '길 묻기', sc: TOWN, room: street}};
 const LID = SETS[location.hash.slice(1)] ? location.hash.slice(1) : 'l2', SET = SETS[LID], SC = SET.sc, room = SET.room;
 // 그림 고르기에 쓰는 멈춘 그림: 뜻이 가장 잘 보이는 순간(초)
-const STILL = {fukuro: 2, hai: 3.3, iie: 1.6, atatame: 1.6, ikura: 2, card: 2.4, nanmei: 2.4, futari: 2.2, osusume: 2.4, kochira: 2.6, futatsu: 4.4, omizu: 4.6, okaikei: 4.3};
+const STILL = {fukuro: 2, hai: 3.3, iie: 1.6, atatame: 1.6, ikura: 2, card: 2.4, nanmei: 2.4, futari: 2.2, osusume: 2.4, kochira: 2.6, futatsu: 4.4, omizu: 4.6, okaikei: 4.3, eki: 2.9, toire: 2.6, asoko: 2.4, massugu: 2.5, migi: 1.2, hidari: 1.2, ikitai: 2.4};
 const picture = s => `<svg viewBox="0 0 360 300" aria-hidden="true">${room}${s.svg}</svg>`;
