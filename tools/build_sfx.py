@@ -48,6 +48,9 @@ S["left"] = b = buf(1.1)
 for at in (0, .5): note(b, at, 659, .3, .45, True); note(b, at + .12, 494, .45, .45, True)
 S["far"] = b = buf(1.7)     # 핑, 핑, 핑: 점점 멀어진다
 for i, v in enumerate((.6, .26, .1)): note(b, i * .45, 1175, .7, v, True)
+# 호텔: 엘리베이터가 3층에 도착. 띵, 띵, 띠잉
+S["lift"] = b = buf(2.0)
+for at, f, d in ((0, 880, .35), (.4, 880, .35), (.8, 1319, 1.1)): note(b, at, f, d, .4, True)
 SIDE = {"left": 0, "right": 1}
 for k, b in S.items():
     pcm, ch = array.array("h", (int(max(-1, min(1, x)) * 30000) for x in b)), 1

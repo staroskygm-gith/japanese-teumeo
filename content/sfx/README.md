@@ -7,3 +7,10 @@
 - map: BigSoundBank 2796, https://bigsoundbank.com/road-map-1-s2796.html
 - go: BigSoundBank 0165, https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html
 - street: BigSoundBank 0909 (일본 버스 정류장), https://bigsoundbank.com/bus-stop-in-japan-s0909.html
+- desk: BigSoundBank 2530, https://bigsoundbank.com/counter-bell-2-s2530.html
+- notice: BigSoundBank 1111, https://bigsoundbank.com/message-1-s1111.html
+- stamp: BigSoundBank 1580 (나무 위 스테이플러를 도장 소리로), https://bigsoundbank.com/stapler-on-wood-s1580.html
+- wheels: BigSoundBank 1316 (손수레), https://bigsoundbank.com/devil-handling-1-s1316.html
+- keys: BigSoundBank 1734, https://bigsoundbank.com/quick-keyboard-s1734.html
+- crowd: BigSoundBank 3542, https://bigsoundbank.com/small-restaurant-conversations-s3542.html
+- slide: BigSoundBank 0336 (미닫이문), https://bigsoundbank.com/opening-closing-an-sliding-door-s0336.html

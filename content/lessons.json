@@ -54,8 +54,13 @@
 {"id":"checkin","ko":"체크인 부탁합니다","ja":"チェックイン、お願いします","read":"첵쿠인, 오네가이시마스","chunks":["チェックイン","お願いします"]},
 {"id":"yoyaku","ko":"예약했어요","ja":"予約しました","read":"요야쿠시마시타"},
 {"id":"passport","hear":true,"ko":"여권 부탁드립니다","ja":"パスポートをお願いします","read":"파스포-토오 오네가이시마스","chunks":["パスポートを","お願いします"]},
+{"id":"heya","hear":true,"ko":"방은 3층입니다","ja":"おへやはさんがいです","read":"오헤야와 산가이데스","chunks":["おへやは","さんがいです"],"note":"산가이가 3층입니다."},
 {"id":"nimotsu","ko":"짐을 맡아 주실 수 있나요?","ja":"荷物を預かってもらえますか？","read":"니모츠오 아즈캇테 모라에마스카?","chunks":["荷物を","預かって","もらえますか？"]},
 {"id":"wifi","ko":"와이파이 있어요?","ja":"ワイファイはありますか？","read":"와이화이와 아리마스카?","chunks":["ワイファイは","ありますか？"]},
 {"id":"kankokugo","ko":"한국어 할 수 있어요?","ja":"韓国語、できますか？","read":"캉코쿠고, 데키마스카?","chunks":["韓国語","できますか？"]}],
-"dialog":[["say","체크인을 부탁하세요.","checkin"],["say","예약했다고 하세요.","yoyaku"],["hear","passport"],["say","와이파이가 있는지 물어보세요.","wifi"],["say","짐을 맡아 줄 수 있는지 물어보세요.","nimotsu"]]}
+"dialog":[["say","체크인을 부탁하세요.","checkin"],["say","예약했다고 하세요.","yoyaku"],["hear","passport"],["hear","heya"],["say","와이파이가 있는지 물어보세요.","wifi"],["say","짐을 맡아 줄 수 있는지 물어보세요.","nimotsu"]],
+"ja":{"place":"호텔","go":"호텔로","enter":"slide","other":"직원",
+"sfx":{"checkin":"desk","yoyaku":"notice","passport":"stamp","heya":"lift","nimotsu":"wheels","wifi":"keys","kankokugo":"crowd"},
+"pairs":[[null,"yoyaku"],[null,"wifi"],[null,"passport"],[null,"nimotsu"],[null,"checkin"],[null,"kankokugo"],[null,"heya"]],
+"talks":[[["say","checkin"],["say","yoyaku"],["hear","passport"],["hear","heya"],["say","arigatou"]],[["say","sumimasen"],["say","kankokugo"],["say","wifi"],["say","nimotsu"],["say","arigatou"]]]}}
 ]
